@@ -112,6 +112,8 @@ personal paths with placeholders before posting. When you answer an issue, apply
 - CI runs the suite with pytest-xdist (`-n auto`), so tests must be safe to run in parallel: write
   only inside the `tmp_path` fixture, never to a shared or fixed path, and do not rely on test
   order or on state left in `os.environ` (use `monkeypatch`).
+- The tests run numpy and OpenCV with one thread each, as CI does (`tests/__init__.py`). Set
+  `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` or `OPENCV_FOR_THREADS_NUM` yourself to override it.
 - The OCR language tests (`tests/documents/test_ocr_language*.py`) need no Tesseract and no
   language data: they fake both. They do need a temp folder the OCR model cache trusts, one whose
   parent folders belong to root or to you and are not writable by others unless they have the
