@@ -346,7 +346,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Small shrinks photos to 2048 pixels; Lossless saves large PNG files the editor cannot open.</source>
+        <source>Small shrinks photos to 2048 pixels; Lossless saves large PNG files.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
