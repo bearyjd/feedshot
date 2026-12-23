@@ -6,5 +6,10 @@ updates:
       interval: weekly
   - package-ecosystem: uv
     directory: /
+    # These two are uv exports of uv.lock, and the lint job compares them with it: an update that
+    # edits only the export can never pass. Regenerate them with the lock (docs/CONTRIBUTING.md).
+    exclude-paths:
+      - packaging/requirements-ocr.txt
+      - packaging/requirements-desktop.txt
     schedule:
       interval: weekly
