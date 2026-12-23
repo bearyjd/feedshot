@@ -29,7 +29,13 @@ def _scan(
     if extra is not None:
         env["FASTFOTO_PII_EXTRA_FILE"] = str(extra)
     return subprocess.run(
-        ["sh", str(SCRIPT), base], cwd=repo, env=env, capture_output=True, text=True, errors="replace", check=False
+        ["sh", str(SCRIPT), base],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
     )
 
 
