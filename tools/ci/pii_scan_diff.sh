@@ -27,23 +27,29 @@ patterns='192\.168\.|/var/home|/home/user'
 if [ -n "$extra_file" ]; then
   [ -r "$extra_file" ] || { echo "cannot read FASTFOTO_PII_EXTRA_FILE" >&2; exit 66; }
   status=0
-  extra=$(grep -v '^[[:space:]]*$' "$extra_file") || status=$?
+  # As bytes, here and below: in a UTF-8 locale grep leaves out the lines that are not valid UTF-8.
+  extra=$(LC_ALL=C grep -v '^[[:space:]]*$' "$extra_file") || status=$?
   [ "$status" -le 1 ] || { echo "cannot search FASTFOTO_PII_EXTRA_FILE" >&2; exit "$status"; }
   extra=$(printf '%s\n' "$extra" | paste -sd '|' -)
   [ -z "$extra" ] || patterns="$patterns|$extra"
 fi
 
-# On its own, not in a pipeline, so that a failing git (an unknown BASE) ends the script.
-diff=$(git diff "$base"...HEAD -U0 --no-color -- . \
+# On its own, not in a pipeline, so that a failing git (an unknown BASE) ends the script. A diff
+# program from the user's git configuration would print something other than the added lines.
+diff=$(git diff --no-ext-diff "$base"...HEAD -U0 --no-color -- . \
   ':(exclude)tools/ci/pii_scan_diff.sh' ':(exclude)tests/ci/test_pii_scan_diff.py')
-# As bytes: in a UTF-8 locale grep leaves out the lines that are not valid UTF-8.
-added=$(printf '%s\n' "$diff" | LC_ALL=C grep '^+' | LC_ALL=C grep -v '^+++' || true)
+# The file headers ("+++ b/name") stand before the first hunk of a file; inside a hunk every line
+# with a "+" is an added one, also one whose own text starts with "++".
+added=$(printf '%s\n' "$diff" |
+  LC_ALL=C awk '/^diff /{hunk = 0} /^@@/{hunk = 1} hunk && /^[+]/')
 
 # The status decides, not the output: 0 is a hit, 1 is none, anything else is no scan at all.
 status=0
 hits=$(printf '%s\n' "$added" | grep -n -E "$patterns") || status=$?
 case $status in
   0)
+    # grep does not print a hit that is not valid UTF-8: show it as bytes.
+    [ -n "$hits" ] || hits=$(printf '%s\n' "$added" | LC_ALL=C grep -n -E "$patterns" || true)
     echo "PII scan: added lines match a forbidden pattern:" >&2
     printf '%s\n' "$hits" >&2
     exit 1

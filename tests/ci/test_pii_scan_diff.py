@@ -29,7 +29,7 @@ def _scan(
     if extra is not None:
         env["FASTFOTO_PII_EXTRA_FILE"] = str(extra)
     return subprocess.run(
-        ["sh", str(SCRIPT), base], cwd=repo, env=env, capture_output=True, text=True, check=False
+        ["sh", str(SCRIPT), base], cwd=repo, env=env, capture_output=True, text=True, errors="replace", check=False
     )
 
 
@@ -139,4 +139,41 @@ def test_a_private_value_on_a_line_that_is_not_utf8_is_found(
     (repo / "b.txt").write_bytes(b"caf\xe9 " + f"{LAN}\n".encode())
     _git(repo, "add", "b.txt")
     _git(repo, "commit", "-q", "-m", "change")
+    result = _scan(repo)
+    assert result.returncode == 1
+    assert LAN in result.stderr
+
+
+def test_an_extra_pattern_that_is_not_utf8_is_not_dropped(
+    repo: Path, tmp_path_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LC_ALL", "C.UTF-8")
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_bytes(b"caf\xe9\n")
+    (repo / "b.txt").write_bytes(b"caf\xe9\n")
+    _git(repo, "add", "b.txt")
+    _git(repo, "commit", "-q", "-m", "change")
+    assert _scan(repo, extra).returncode != 0
+
+
+def test_an_added_line_that_starts_with_plus_signs_is_scanned(repo: Path) -> None:
+    _commit(repo, f"++ {LAN}\n")
+    result = _scan(repo)
+    assert result.returncode == 1
+    assert LAN in result.stderr
+
+
+def test_the_file_headers_are_not_scanned(repo: Path) -> None:
+    for name in ("b.txt", "c.txt"):
+        (repo / f"{LAN}-{name}").write_text("fine\n")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "change")
+    result = _scan(repo)
+    assert result.returncode == 0, result.stderr
+    assert "no hits in 2 added lines" in result.stdout
+
+
+def test_a_configured_diff_program_does_not_hide_the_lines(repo: Path) -> None:
+    _git(repo, "config", "diff.external", "true")
+    _commit(repo, f"ip {LAN}\n")
     assert _scan(repo).returncode == 1
