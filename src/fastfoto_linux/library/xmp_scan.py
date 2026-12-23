@@ -38,7 +38,6 @@ import re
 MAX_XMP_BYTES = 4 * 1024 * 1024  # a packet is scanned up to this size; a larger one counts
 
 _EBCDIC_START = b"\x4c\x6f\xa7\x94"  # "<?xm" in EBCDIC: how a parser tells it is not ASCII
-_BOM = b"\xef\xbb\xbf"
 
 # Every pattern is linear: the repeats are possessive and no two neighbours can match the same
 # bytes in more than one way. A name is ASCII word characters, ``.``, ``-``, ``:`` and any
