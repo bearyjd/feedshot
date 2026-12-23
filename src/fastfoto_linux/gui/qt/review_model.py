@@ -1,90 +1,52 @@
 """Incremental review rows: edit, filter and move without resetting the grid."""
 
-from PySide6.QtCore import (
-    QAbstractListModel,
-    QByteArray,
-    QModelIndex,
-    QPersistentModelIndex,
-    Qt,
-    Slot,
-)
+from collections.abc import Callable
 
+from PySide6.QtCore import QModelIndex, Slot
+
+from fastfoto_linux.gui.qt.list_model import ItemListModel
 from fastfoto_linux.gui.qt.photos_model import file_url
 from fastfoto_linux.gui.review import ReviewItem
 
-Index = QModelIndex | QPersistentModelIndex
-_FIRST_ROLE = Qt.ItemDataRole.UserRole + 1
-_ROLES = (
-    "number",
-    "orderIndex",
-    "thumbUrl",
-    "included",
-    "turns",
-    "flags",
-    "flagText",
-    "marks",
-    "startsPart",
-    "part",
-    "dropped",
-    "colourPolicy",
-    "colourMode",
-    "colourReason",
-    "colourOverride",
-    "colourText",
-    "cleanupOverride",
-    "cleanupText",
-    "cropped",
-    "despeckleText",
-    "deskewText",
-)
+_FIELDS: dict[str, Callable[[ReviewItem], object]] = {
+    "number": lambda item: item.number,
+    "orderIndex": lambda item: item.order_index,
+    "thumbUrl": lambda item: file_url(item.thumb),
+    "included": lambda item: item.included,
+    "turns": lambda item: item.turns,
+    "flags": lambda item: list(item.flags),
+    "flagText": lambda item: item.flag_text,
+    "marks": lambda item: [
+        {"x0": box.x0, "y0": box.y0, "x1": box.x1, "y1": box.y1} for box in item.marks
+    ],
+    "startsPart": lambda item: item.starts_part,
+    "part": lambda item: item.part,
+    "dropped": lambda item: item.dropped,
+    "colourPolicy": lambda item: item.colour_policy,
+    "colourMode": lambda item: item.colour_mode,
+    "colourReason": lambda item: item.colour_reason,
+    "colourOverride": lambda item: item.colour_override,
+    "colourText": lambda item: item.colour_text,
+    "cleanupOverride": lambda item: item.cleanup_override,
+    "cleanupText": lambda item: item.cleanup_text,
+    "cropped": lambda item: item.cropped,
+    "despeckleText": lambda item: item.despeckle_text,
+    "deskewText": lambda item: item.deskew_text,
+}
 
 
-def _values(item: ReviewItem) -> dict[str, object]:
-    return {
-        "number": item.number,
-        "orderIndex": item.order_index,
-        "thumbUrl": file_url(item.thumb),
-        "included": item.included,
-        "turns": item.turns,
-        "flags": list(item.flags),
-        "flagText": item.flag_text,
-        "marks": [{"x0": box.x0, "y0": box.y0, "x1": box.x1, "y1": box.y1} for box in item.marks],
-        "startsPart": item.starts_part,
-        "part": item.part,
-        "dropped": item.dropped,
-        "colourPolicy": item.colour_policy,
-        "colourMode": item.colour_mode,
-        "colourReason": item.colour_reason,
-        "colourOverride": item.colour_override,
-        "colourText": item.colour_text,
-        "cleanupOverride": item.cleanup_override,
-        "cleanupText": item.cleanup_text,
-        "cropped": item.cropped,
-        "despeckleText": item.despeckle_text,
-        "deskewText": item.deskew_text,
-    }
+class ReviewModel(ItemListModel):
+    FIELDS = _FIELDS
 
-
-class ReviewModel(QAbstractListModel):
     def __init__(self, parent: object = None) -> None:
         super().__init__(parent)
         self._items: list[ReviewItem] = []
 
-    def rowCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(self._items)
-
-    def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
-        if not index.isValid() or not 0 <= index.row() < len(self._items):
-            return None
-        name = _ROLES[role - _FIRST_ROLE] if _FIRST_ROLE <= role < _FIRST_ROLE + len(_ROLES) else ""
-        return _values(self._items[index.row()]).get(name)
-
-    def roleNames(self) -> dict[int, QByteArray]:
-        return {_FIRST_ROLE + i: QByteArray(name.encode()) for i, name in enumerate(_ROLES)}
-
     @Slot(int, result="QVariantMap")
     def get(self, row: int) -> dict[str, object]:
-        return _values(self._items[row]) if 0 <= row < len(self._items) else {}
+        if not 0 <= row < len(self._items):
+            return {}
+        return {name: value(self._items[row]) for name, value in self.FIELDS.items()}
 
     def set_items(self, items: tuple[ReviewItem, ...]) -> None:
         wanted = {item.number for item in items}

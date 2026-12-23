@@ -62,3 +62,12 @@ def test_filter_uses_row_removals_and_insertions(qapp, tmp_path):
     model.set_items(review_items(state))
     assert model.rowCount() == 3
     assert reset.count() == 0
+
+
+def test_get_gives_every_role_of_a_row(qapp, tmp_path):
+    model = ReviewModel()
+    model.set_items(review_items(ReviewState(draft(tmp_path))))
+    row = model.index(1, 0)
+    assert model.get(1) == {
+        bytes(name).decode(): model.data(row, number) for number, name in model.roleNames().items()
+    }
