@@ -6,12 +6,14 @@
 
 import importlib.metadata
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from fastfoto_linux.documents import ocr_tools, ocr_version
 from fastfoto_linux.scanner import libusb, precheck, shim_trust
+from tests._numbered_folders import numbered_folders
 from tests._skips import scans_dir_from_env, skip_reason
 
 REAL_SCANS_DIR = scans_dir_from_env(os.environ, Path(__file__).parent.parent / "test-scans")
@@ -75,11 +77,14 @@ def classic_machine_without_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
     ocr_version.remembered_version.cache_clear()
 
 
+@pytest.fixture(scope="session")
+def state_folders(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    return numbered_folders(tmp_path_factory.mktemp("state"))
+
+
 @pytest.fixture(autouse=True)
-def private_state_dir(
-    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
-) -> None:
+def private_state_dir(monkeypatch: pytest.MonkeyPatch, state_folders: Iterator[Path]) -> None:
     """The note "our last scan here ended badly" lives in the user's state folder, and it is the
     evidence that lets the check send filler to a silent scanner. No test may write the real one,
     or find one that happens to be there."""
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state")))
+    monkeypatch.setenv("XDG_STATE_HOME", str(next(state_folders)))
