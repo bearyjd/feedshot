@@ -66,9 +66,9 @@ def walk_library(src: Path) -> WalkResult:
     jpegs: list[str] = []
     other_formats = symlinks = unreadable = skipped = unlisted = 0
     folders = {folder_id(os.stat(src))}
-    pending = [(src, True)]  # (folder, whether its files count)
+    pending = [(src, "", True)]  # (folder, the start of its relative names, whether they count)
     while pending:
-        folder, counted = pending.pop()
+        folder, prefix, counted = pending.pop()
         entries = _list_folder(folder, report=counted)
         if entries is None:
             unreadable += counted
@@ -82,10 +82,10 @@ def walk_library(src: Path) -> WalkResult:
                 skipped += counted and hidden
                 if (identity := _entry_id(entry)) is not None:
                     folders.add(identity)
-                pending.append((Path(entry.path), not hidden))
+                pending.append((Path(entry.path), f"{prefix}{entry.name}/", not hidden))
             elif counted and entry.is_file(follow_symlinks=False):
-                if Path(entry.name).suffix.lower() in IMAGE_SUFFIXES:
-                    jpegs.append(Path(entry.path).relative_to(src).as_posix())
+                if os.path.splitext(entry.name)[1].lower() in IMAGE_SUFFIXES:
+                    jpegs.append(prefix + entry.name)
                 else:
                     other_formats += 1
     return WalkResult(

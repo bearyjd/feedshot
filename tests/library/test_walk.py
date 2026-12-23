@@ -21,6 +21,24 @@ def test_jpegs_are_found_case_insensitively_sorted_and_relative(tmp_path: Path) 
     assert result.jpegs == (".hidden.jpg", "A.JPEG", "b.jpg", "sub/d.jpeg", "sub/deep/c.JpG")
 
 
+def test_a_library_given_as_the_current_folder_has_the_same_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("a.jpg", "sub/deep/b.png"):
+        touch(tmp_path, name)
+    monkeypatch.chdir(tmp_path)
+    assert walk_library(Path(".")) == walk_library(tmp_path)
+    assert walk_library(Path(".")).jpegs == ("a.jpg", "sub/deep/b.png")
+
+
+def test_a_name_made_of_leading_dots_has_no_suffix(tmp_path: Path) -> None:
+    for name in ("..jpg", ".jpg", "...jpg", "a..jpg"):
+        touch(tmp_path, name)
+    result = walk_library(tmp_path)
+    assert result.jpegs == ("a..jpg",)
+    assert result.other_formats == 3
+
+
 def test_other_formats_are_counted_not_listed(tmp_path: Path) -> None:
     for name in ("a.jpg", "b.gif", "c.tif", "sub/d.txt", "e.jpg.bak", "noext", "f.png.bak"):
         touch(tmp_path, name)
