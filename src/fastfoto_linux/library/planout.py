@@ -9,7 +9,6 @@ now is still a plan.
 
 import contextlib
 import os
-import secrets
 import stat
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -82,14 +81,10 @@ def _refuse_inside(folder_fd: int, shown: Path, library: LibraryRef) -> None:
         raise UnsafePathError(f"the plan file {shown} would be inside the library") from None
 
 
-def _staging_name(name: str) -> str:
-    return f".{name}.{secrets.token_hex(fdio.TOKEN_BYTES)}{fdio.STAGING_SUFFIX}"
-
-
 def _preflight(target: PlanTarget) -> None:
     """Make and remove a staging file, so a folder or name that cannot take the plan is found
     now and not after a scan of hours."""
-    staging = _staging_name(target.name)
+    staging = fdio.staging_name(target.name)
     try:
         os.close(os.open(staging, fdio.CREATE_FLAGS, fdio.PRIVATE_MODE, dir_fd=target.folder_fd))
         os.unlink(staging, dir_fd=target.folder_fd)
@@ -129,7 +124,7 @@ def open_plan_target(plan: Path, library: LibraryRef | None = None) -> Iterator[
 def publish_plan(target: PlanTarget, data: bytes) -> None:
     """Write ``data`` as the plan; nothing but an older plan is ever replaced."""
     _check_still_outside(target)
-    staging = _staging_name(target.name)
+    staging = fdio.staging_name(target.name)
     fd = os.open(staging, fdio.CREATE_FLAGS, fdio.PRIVATE_MODE, dir_fd=target.folder_fd)
     try:
         with os.fdopen(fd, "wb") as handle:
