@@ -22,6 +22,7 @@ import pytest
 
 TRUSTED_UIDS = frozenset({0, os.getuid()})
 SHARED_WRITE = stat.S_IWGRP | stat.S_IWOTH
+UMASK = 0o022  # the cache also refuses group-writable folders, which umask 002 would make
 
 
 def untrusted_ancestor(path: Path) -> str | None:
@@ -62,7 +63,18 @@ def _remove(folder: Path) -> None:
 
 
 def trusted_tmp_path(tmp_path: Path) -> Iterator[Path]:
-    """Yield ``tmp_path``, or a trusted private stand-in that is removed afterwards."""
+    """Yield ``tmp_path``, or a trusted private stand-in that is removed afterwards.
+
+    Until then the umask is ``UMASK``, so that folders the test makes there are trusted too.
+    """
+    old = os.umask(UMASK)
+    try:
+        yield from _trusted_folder(tmp_path)
+    finally:
+        os.umask(old)
+
+
+def _trusted_folder(tmp_path: Path) -> Iterator[Path]:
     problem = untrusted_ancestor(tmp_path)
     if problem is None:
         yield tmp_path
