@@ -150,6 +150,10 @@ def _check_cancel(cancel: Event) -> None:
 
 
 def new_cache_dir() -> Path:
-    """Choose one editor's private cache namespace without touching the filesystem."""
-    base = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    """Choose one editor's private cache namespace without touching the filesystem.
+
+    A relative or empty ``XDG_CACHE_HOME`` is ignored, as the XDG rules say.
+    """
+    configured = Path(os.environ.get("XDG_CACHE_HOME", ""))
+    base = configured if configured.is_absolute() else Path.home() / ".cache"
     return base / "feedshot" / "photo-edits" / uuid.uuid4().hex
