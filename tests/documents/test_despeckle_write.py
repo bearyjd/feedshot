@@ -26,13 +26,6 @@ CROP = PageCrop(1000, 2000, 7000, 9000)
 
 
 @pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
-@pytest.fixture
 def pages(tmp_path: Path) -> list[Path]:
     folder = tmp_path / "pages"
     folder.mkdir()

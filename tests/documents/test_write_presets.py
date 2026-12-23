@@ -14,13 +14,6 @@ from fastfoto_linux.output.presets import ExportPreset
 from tests.documents.store_helpers import raw_folder, store_settings
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 def encoded_draft(tmp_path: Path, out: Path):
     folder, pages = raw_folder(tmp_path)
     settings = store_settings(out, keep_blank=True)

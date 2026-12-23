@@ -21,6 +21,14 @@ def no_real_ocr(folders_without_ocr: Iterator[Path], monkeypatch: pytest.MonkeyP
 
 
 @pytest.fixture
+def out(tmp_path: Path) -> Path:
+    """An empty output folder."""
+    folder = tmp_path / "out"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
 def on_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The only folder on PATH."""
     folder = tmp_path / "on-path"

@@ -22,13 +22,6 @@ from tests.documents.test_crop_write import Spy, preview_pixels, settings_of
 CROP = PageCrop(1000, 2000, 7000, 9000)
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 @pytest.mark.parametrize("cleanup", [CleanupPolicy.OFF, CleanupPolicy.LIGHT])
 @pytest.mark.parametrize("kind", [ColourMode.GREY, ColourMode.COLOUR])
 @pytest.mark.parametrize("turns", [0, 1])

@@ -24,13 +24,6 @@ CROP = PageCrop(1000, 2000, 7000, 9000)
 POLICY = {ColourMode.GREY: ColourPolicy.GREY, ColourMode.COLOUR: ColourPolicy.COLOUR}
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 def settings_of(out: Path, kind: ColourMode):
     return store_settings(out, keep_blank=True, duplex=False, colour=POLICY[kind])
 

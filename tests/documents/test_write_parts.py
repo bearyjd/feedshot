@@ -40,13 +40,6 @@ def settings(out: Path, **changes: Any) -> DocumentSettings:
     return replace(DocumentSettings(output_root=out, ocr=OcrMode.OFF), **changes)
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 _DRAFTS: dict[Any, DocumentDraft] = {}  # drafts of the shared pages, made once per module
 
 

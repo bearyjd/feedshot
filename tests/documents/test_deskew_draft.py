@@ -40,13 +40,6 @@ def raw(tmp_path: Path) -> tuple[Path, list[Path]]:
     return folder, [write_png(folder / name, make(), dpi=DPI) for name, make in SHEETS.items()]
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 def draft_of(raw: tuple[Path, list[Path]], out: Path, **changes) -> DocumentDraft:
     settings = store_settings(out, keep_blank=True, duplex=False, **changes)
     return analyse_document(raw[1], settings)

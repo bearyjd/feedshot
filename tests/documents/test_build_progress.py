@@ -15,13 +15,6 @@ from tests import _fake_ocrmypdf as fake
 from tests.documents.helpers import blank_scene, text_scene, write_pages
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 def settings(out: Path, **changes: object) -> DocumentSettings:
     return DocumentSettings(output_root=out, **{"ocr": OcrMode.OFF, **changes})
 
