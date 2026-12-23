@@ -88,6 +88,27 @@ def test_the_documents_form_is_never_wider_than_its_pane(
     assert cut_off == []
 
 
+def test_an_error_message_does_not_rearrange_the_documents_form(
+    make_doc_bridge: Any, open_window: Any
+) -> None:
+    """An error wraps under its field; the form keeps its columns and stays inside the pane."""
+    bridge = make_doc_bridge()
+    window, _ = open_window(bridge)
+    narrow(window)
+    wait_for_layout(window, lambda: documents_form(window))
+    form = child(window, "docNameError").parentItem()
+    two_columns = form.property("wideMode")
+    bridge.setField("output_folder", "relative/folder")
+    bridge.setDocumentField("name", "///")
+    bridge.setDocumentField("langs", "eng;rm")
+    wait_for_layout(window, lambda: documents_form(window))
+    errors = ("docFolderError", "docNameError", "docLangsError")
+    assert all(child(window, name).property("visible") for name in errors)
+    assert form.property("wideMode") == two_columns
+    cut_off = [n for n in (*errors, *DOCUMENT_FORM_CONTROLS) if not fits(child(window, n))]
+    assert cut_off == []
+
+
 # -- the language picker ------------------------------------------------------------------------
 
 
