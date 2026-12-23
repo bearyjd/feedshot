@@ -7,7 +7,7 @@ import math
 import os
 import re
 import stat
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -15,7 +15,7 @@ from pathlib import Path
 from fastfoto_linux.library import fdio
 from fastfoto_linux.library.plan_format import PLAN_COLUMNS
 from fastfoto_linux.library.planout import PlanTarget, open_plan_target, publish_plan
-from fastfoto_linux.library.safety import resolve_inside
+from fastfoto_linux.library.safety import resolve_below
 from fastfoto_linux.library.tags import (
     CLOCKWISE_BY_TAG,
     MAX_TAG,
@@ -141,10 +141,11 @@ def _check_rotate(row: PlanRow) -> None:
 
 
 def _parse_row(record: list[str], root: Path) -> PlanRow:
+    """The checked row; ``root`` is the library folder, resolved already."""
     if len(record) != len(PLAN_COLUMNS):
         raise ValueError(f"expected {len(PLAN_COLUMNS)} columns, found {len(record)}")
     fields = dict(zip(PLAN_COLUMNS, record, strict=True))
-    resolve_inside(root, fields["path"])
+    resolve_below(root, fields["path"])
     if fields["sha256"] and not _SHA256.fullmatch(fields["sha256"]):
         raise ValueError("sha256 must be 64 lowercase hexadecimal digits")
     row = PlanRow(
@@ -194,17 +195,26 @@ def _read_plan_text(path: Path) -> str:
     return data.decode(ENCODING, ENCODING_ERRORS)
 
 
+def _records(reader: "csv._reader") -> Iterator[list[str]]:
+    """The records of ``reader``; PlanError where the text is not CSV (an unbalanced quote)."""
+    try:
+        yield from reader
+    except csv.Error as error:
+        raise PlanError(f"line {reader.line_num}: {error}") from error
+
+
 def read_plan(path: Path, src: Path) -> tuple[PlanRow, ...]:
     """Read a plan and validate it against the library folder ``src``; PlanError on a bad row."""
     text = _read_plan_text(path)
     reader = csv.reader(io.StringIO(text, newline=""))
-    header = next(reader, None)
+    records = _records(reader)
+    header = next(records, None)
     if header is None:
         raise PlanError(f"plan {path} is empty (it has no header line)")
     if tuple(header) != PLAN_COLUMNS:
         raise PlanError(f"line 1: the header must be {','.join(PLAN_COLUMNS)}")
     root, rows, seen = src.resolve(), [], set()
-    for record in reader:
+    for record in records:
         if not record:
             continue
         try:
