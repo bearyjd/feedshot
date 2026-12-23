@@ -122,11 +122,7 @@ class PhotoEditJobs:
         return request.recipe
 
     def _track_preview(self, preview: PhotoPreview) -> None:
-        paths = {
-            p
-            for p in (preview.before, preview.after, preview.roi_before, preview.roi_after)
-            if p is not None and p.parent == self._cache_dir
-        }
+        paths = {p for p in preview.paths if p.parent == self._cache_dir}
         with self._cache_lock:
             self._cache_paths = paths | {p for p in self._cache_paths if p.exists()}
             if self._closed:

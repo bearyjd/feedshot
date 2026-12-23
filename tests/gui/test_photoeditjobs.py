@@ -158,3 +158,22 @@ def test_preview_finishing_after_window_shutdown_is_cleaned_and_cancelled(out):
     result = execute(p, PhotoEditRequest("open", 71, path=src.path))
     assert result.cancelled
     assert list((out / "private-preview").glob("*.png")) == []
+
+
+def test_a_preview_finishing_after_shutdown_leaves_none_of_its_files(out):
+    src = source(out)
+    tools = fake_tools(src, [])
+    p = queued(out, tools=tools)
+
+    def ending(*args, **kwargs):
+        p.runner.close()
+        made = tools.preview(*args, **kwargs)
+        extra = {name: made.before.with_name(f"{name}.jpg") for name in ("working", "straightened")}
+        for path in extra.values():
+            path.write_bytes(b"synthetic")
+        return replace(made, **extra)
+
+    p.runner._tools = replace(tools, preview=ending)
+    result = execute(p, PhotoEditRequest("open", 81, path=src.path))
+    assert result.cancelled
+    assert not (out / "private-preview").exists()
