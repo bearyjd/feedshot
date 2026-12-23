@@ -25,6 +25,7 @@ from tests.photo_edits.helpers import source_at
 
 renderer = importlib.import_module("fastfoto_linux.photo_edits.render")
 THREADS = 4
+STUCK_SECONDS = 20  # only a failing run waits this long
 LEVEL = PhotoGeometry()
 ANGLED = PhotoGeometry(straighten_tenths=23)
 
@@ -121,7 +122,7 @@ def test_jobs_that_miss_together_get_the_same_bytes(
 ) -> None:
     source = source_at(tmp_path)
     original = renderer._preview_jpeg
-    together = Barrier(THREADS)
+    together = Barrier(THREADS, timeout=STUCK_SECONDS)  # a held lock fails here, not hangs
 
     def meet(*args: object, **kwargs: object) -> tuple:
         together.wait()  # every job is past its lookup, so none may hold the lock here
