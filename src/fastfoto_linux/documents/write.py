@@ -211,7 +211,7 @@ def _reusable(
     preset: ExportPreset | None,
 ) -> bool:
     """The bytes a page carries are good when made in this mode at this cleanup level, with this
-    despeckle switch and this export preset (analysis encodes with none)."""
+    despeckle switch and this export preset (analysis encodes with the preset of its settings)."""
     return (
         kept is not None
         and kept.mode is mode

@@ -136,6 +136,7 @@ def _analyse_sheet(  # noqa: PLR0913 - what a sheet needs, and the hooks, in one
                 settings.cleanup,
                 despeckle=settings.despeckle,
                 cancel=cancel if settings.despeckle and not already_cancelled else None,
+                preset=settings.preset,
             )
             if encode and not blank
             else None
