@@ -160,7 +160,11 @@ def _enter_folder(parent_fd: int, name: str, source_mode: int | None) -> int:
         created = False
     fd = _open_folder(parent_fd, name)
     if created and source_mode is not None:
-        _set_mode(fd, (source_mode & PERMISSION_BITS) | OWNER_RWX)
+        try:
+            _set_mode(fd, (source_mode & PERMISSION_BITS) | OWNER_RWX)
+        except BaseException:
+            os.close(fd)
+            raise
     return fd
 
 

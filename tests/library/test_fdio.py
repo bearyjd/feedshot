@@ -121,6 +121,23 @@ def test_any_other_write_error_fails_the_row_and_leaves_nothing_behind(
     assert [p for p in dest.rglob("*") if p.is_file()] == []
 
 
+def test_a_new_folder_whose_mode_cannot_be_set_is_not_left_open(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(os, "fchmod", broken)
+    parent_fd = os.open(tmp_path, fdio.FOLDER_FLAGS)
+    try:
+        before = set(os.listdir("/proc/self/fd"))
+        with pytest.raises(OSError, match="Input/output error"):
+            fdio._enter_folder(parent_fd, "album", 0o755)
+        assert set(os.listdir("/proc/self/fd")) <= before
+    finally:
+        os.close(parent_fd)
+
+
 def test_a_failed_swap_on_a_filesystem_without_links_releases_the_claimed_name(
     monkeypatch: pytest.MonkeyPatch, lib: Path, dest: Path
 ) -> None:
