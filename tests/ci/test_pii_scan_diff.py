@@ -22,12 +22,14 @@ def _git(repo: Path, *args: str) -> None:
     )
 
 
-def _scan(repo: Path, extra: Path | None = None) -> subprocess.CompletedProcess[str]:
+def _scan(
+    repo: Path, extra: Path | None = None, *, base: str = "base"
+) -> subprocess.CompletedProcess[str]:
     env = {k: v for k, v in os.environ.items() if k != "FASTFOTO_PII_EXTRA_FILE"}
     if extra is not None:
         env["FASTFOTO_PII_EXTRA_FILE"] = str(extra)
     return subprocess.run(
-        ["sh", str(SCRIPT), "base"], cwd=repo, env=env, capture_output=True, text=True, check=False
+        ["sh", str(SCRIPT), base], cwd=repo, env=env, capture_output=True, text=True, check=False
     )
 
 
@@ -77,3 +79,64 @@ def test_unreadable_extra_file_is_an_error(repo: Path, tmp_path_factory) -> None
 def test_requires_one_argument(repo: Path) -> None:
     result = subprocess.run(["sh", str(SCRIPT)], cwd=repo, capture_output=True, check=False)
     assert result.returncode == 64
+
+
+def test_an_empty_diff_passes(repo: Path) -> None:
+    result = _scan(repo)
+    assert result.returncode == 0, result.stderr
+    assert "no hits in 0 added lines" in result.stdout
+
+
+def test_an_unknown_base_is_an_error(repo: Path) -> None:
+    _commit(repo, f"ip {LAN}\n")
+    result = _scan(repo, base="no-such-tag")
+    assert result.returncode not in (0, 1)
+    assert "no hits" not in result.stdout
+
+
+def test_an_invalid_extra_pattern_is_an_error(repo: Path, tmp_path_factory) -> None:
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_text("foo(\n")
+    _commit(repo, f"ip {LAN}\n")
+    result = _scan(repo, extra)
+    assert result.returncode not in (0, 1)
+    assert "no hits" not in result.stdout
+
+
+def test_an_extra_file_that_cannot_be_searched_is_an_error(repo: Path, tmp_path_factory) -> None:
+    _commit(repo, "fine\n")
+    result = _scan(repo, tmp_path_factory.mktemp("a-folder"))
+    assert result.returncode not in (0, 1)
+
+
+def test_an_extra_file_with_only_blank_lines_adds_no_pattern(repo: Path, tmp_path_factory) -> None:
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_text("\n  \n")
+    _commit(repo, "fine\n")
+    result = _scan(repo, extra)
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_run_from_a_subfolder_scans_the_whole_repository(repo: Path) -> None:
+    _commit(repo, f"ip {LAN}\n")
+    subfolder = repo / "packaging"
+    subfolder.mkdir()
+    assert _scan(subfolder).returncode == 1
+
+
+def test_a_relative_extra_file_is_found_from_the_callers_folder(repo: Path) -> None:
+    _commit(repo, f"unit {SECRET}\n")
+    subfolder = repo / "packaging"
+    subfolder.mkdir()
+    (subfolder / "patterns").write_text(f"{SECRET}\n")
+    assert _scan(subfolder, Path("patterns")).returncode == 1
+
+
+def test_a_private_value_on_a_line_that_is_not_utf8_is_found(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LC_ALL", "C.UTF-8")
+    (repo / "b.txt").write_bytes(b"caf\xe9 " + f"{LAN}\n".encode())
+    _git(repo, "add", "b.txt")
+    _git(repo, "commit", "-q", "-m", "change")
+    assert _scan(repo).returncode == 1
