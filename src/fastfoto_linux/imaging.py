@@ -34,3 +34,17 @@ def darkest_channel(pixels: np.ndarray) -> np.ndarray:
         return pixels.min(axis=2)
     red, green, blue = cv2.split(pixels)
     return cv2.min(cv2.min(red, green), blue)
+
+
+def channel_extremes(pixels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The darkest and the brightest channel of every pixel of an ``HxWx3`` uint8 array."""
+    if pixels.size == 0:  # ``cv2`` splits an empty array into nothing
+        return pixels.min(axis=2), pixels.max(axis=2)
+    red, green, blue = cv2.split(pixels)
+    return cv2.min(cv2.min(red, green), blue), cv2.max(cv2.max(red, green), blue)
+
+
+def channel_spread(pixels: np.ndarray) -> np.ndarray:
+    """The brightest less the darkest channel of every pixel (uint8), a measure of its colour."""
+    darkest, brightest = channel_extremes(pixels)
+    return brightest - darkest

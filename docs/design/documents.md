@@ -897,9 +897,9 @@ document level for this run only, a page's own level still wins, and `--fresh` d
   neighbours.
 - **Memory and time.** The full-resolution passes run in bands of 512 rows (the banded result is
   the whole-page result) and a cancel is honoured before each band. The peak is the page, the
-  output and the low-resolution maps. The integer box sums of the work grid cost about 42 bytes
-  per work pixel at the peak (the page at 150 dpi, or at its own resolution when that is lower),
-  so a page whose work grid has more than 12 million pixels (for example 6600 x 4680 pixels at
+  output and the low-resolution maps. When the limit was set, the integer box sums of the work
+  grid cost about 42 bytes per work pixel at the peak (the page at 150 dpi, or at its own
+  resolution when that is lower), so a page whose work grid has more than 12 million pixels (for example 6600 x 4680 pixels at
   200 dpi, which peaked at 1.2 GiB) is left as it is, with the status `too_large`, noted in the
   debug log; an A4 page at up to 300 dpi is cleaned (about 360 MiB at 299 dpi). The check comes
   after Off and black and white, and before the paper level is looked at.

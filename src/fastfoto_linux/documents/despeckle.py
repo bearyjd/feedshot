@@ -47,6 +47,7 @@ from fastfoto_linux.documents.despeckle_tables import (
     speck_px,
 )
 from fastfoto_linux.documents.errors import DocumentCancelledError
+from fastfoto_linux.imaging import channel_spread
 
 
 class DespeckleStatus(StrEnum):
@@ -86,7 +87,7 @@ def _chroma_mask(source: np.ndarray | None) -> np.ndarray | None:
     """Where the colour source is colourful, or None for a grey or missing source."""
     if source is None or source.ndim != 3:  # noqa: PLR2004 - HxWx3
         return None
-    return (source.max(axis=2) - source.min(axis=2)) >= SPECK_CHROMA
+    return channel_spread(source) >= SPECK_CHROMA
 
 
 class _Pin:

@@ -50,9 +50,12 @@ from fastfoto_linux.documents.errors import DocumentCancelledError
 from fastfoto_linux.documents.marks import WORK_DPI
 from fastfoto_linux.documents.modes import CleanupPolicy, ColourMode
 from fastfoto_linux.documents.units import mm_to_px
+from fastfoto_linux.imaging import channel_extremes, channel_spread
 
 if TYPE_CHECKING:
     from fastfoto_linux.documents.draft import DocumentDraft, PageAnalysis
+
+BOX_VALUE_MAX = 256  # what ``box_mean`` averages: pixels, or weights of 0 to 256
 
 
 class CleanupStatus(StrEnum):
@@ -81,16 +84,26 @@ def page_cleanup(draft: "DocumentDraft", page: "PageAnalysis") -> CleanupPolicy:
 
 
 def box_mean(values: np.ndarray, size: int) -> np.ndarray:
-    """The mean over a ``size`` x ``size`` window (odd), rounded half up, edges copied; int64."""
+    """The mean over a ``size`` x ``size`` window (odd), rounded half up, edges copied; int64.
+    ``values`` are whole numbers from 0 to ``BOX_VALUE_MAX``."""
+    count = size * size
+    if values.size and count * BOX_VALUE_MAX <= np.iinfo(np.int32).max:
+        source = values if values.dtype == np.uint8 else values.astype(np.int16)
+        window = cv2.boxFilter(
+            source, cv2.CV_32S, (size, size), normalize=False, borderType=cv2.BORDER_REPLICATE
+        ).astype(np.int64)
+    else:
+        window = _window_sums(values, size)
+    return (window + count // 2) // count
+
+
+def _window_sums(values: np.ndarray, size: int) -> np.ndarray:
+    """The sums ``box_mean`` divides, in int64, for a window whose sum could overflow int32."""
     pad = size // 2
     padded = np.pad(values.astype(np.int64), pad, mode="edge")
     total = np.zeros((padded.shape[0] + 1, padded.shape[1] + 1), np.int64)
     np.cumsum(np.cumsum(padded, axis=0), axis=1, out=total[1:, 1:])
-    window = (
-        total[size:, size:] - total[:-size, size:] - total[size:, :-size] + total[:-size, :-size]
-    )
-    count = size * size
-    return (window + count // 2) // count
+    return total[size:, size:] - total[:-size, size:] - total[size:, :-size] + total[:-size, :-size]
 
 
 class _Grid(NamedTuple):
@@ -188,10 +201,6 @@ class _Work(NamedTuple):
         return self.smooth[self.grid.rows[top:bottom]][:, self.grid.cols]
 
 
-def _chroma(band: np.ndarray) -> np.ndarray:
-    return band.max(axis=2) - band.min(axis=2)
-
-
 def _survey(work: _Work, cancel: threading.Event | None) -> tuple[np.ndarray, np.ndarray]:
     """Pass 1: the photograph-like pixels of every cell, and (colour page) the chroma histogram
     of the pixels that are paper."""
@@ -206,7 +215,7 @@ def _survey(work: _Work, cancel: threading.Event | None) -> tuple[np.ndarray, np
         counts += np.bincount(cells[tonal], minlength=counts.size)
         if work.colour:
             paper = level >= back * INK_HI_PCT
-            chroma += np.bincount(_chroma(work.src[top:bottom])[paper], minlength=256)
+            chroma += np.bincount(channel_spread(work.src[top:bottom])[paper], minlength=256)
     return counts.reshape(layout.ch, layout.cw), chroma
 
 
@@ -246,12 +255,14 @@ def _apply(  # noqa: PLR0913 - what the second pass needs
         gain = Q + (
             ((flat[index] - Q) * protection[grid.rows[top:bottom]][:, grid.cols] + 128) >> 8
         )
+        brightest = level
         if weights is not None:
-            gain = Q + (((gain - Q) * weights[_chroma(band)] + 128) >> 8)
+            darkest, brightest = channel_extremes(band)
+            gain = Q + (((gain - Q) * weights[brightest - darkest] + 128) >> 8)
         if output is ColourMode.GREY:
             out[top:bottom] = np.minimum(255, (level * gain + Q // 2) >> Q_BITS)
             continue
-        gain = np.minimum(gain, caps[band.max(axis=2)])
+        gain = np.minimum(gain, caps[brightest])
         for channel in range(3):
             out[top:bottom, :, channel] = np.minimum(
                 255, (band[..., channel] * gain + Q // 2) >> Q_BITS
