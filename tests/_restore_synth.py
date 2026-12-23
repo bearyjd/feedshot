@@ -29,7 +29,6 @@ SEED = 20261013
 FADE_LOW = (55.0, 30.0, 45.0)
 FADE_HIGH = (215.0, 165.0, 190.0)
 FULL_SCALE = 255
-LAB_L_RANGE = 100.0
 
 # Natural-looking photo: bell-shaped mid-tones, warm tint, texture, nearly (not quite) full range.
 NATURAL_MEAN = 127.0

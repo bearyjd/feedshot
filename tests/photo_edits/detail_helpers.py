@@ -7,7 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from fastfoto_linux.photo_edits import PhotoDetail, PhotoEditRecipe, PhotoSource, update_detail
+from fastfoto_linux.photo_edits import PhotoSource
 from tests.photo_edits.helpers import source_at
 
 F32 = np.float32
@@ -50,10 +50,6 @@ def step_source(tmp_path: Path) -> PhotoSource:
     pixels[:, :48] = (80, 100, 120)
     pixels[:, 48:] = (160, 170, 180)
     return with_pixels(tmp_path, pixels)
-
-
-def with_detail(recipe: PhotoEditRecipe, luma: int, chroma: int, sharpen: int) -> PhotoEditRecipe:
-    return update_detail(recipe, PhotoDetail(luma, chroma, sharpen))
 
 
 def ycc(rgb: np.ndarray) -> np.ndarray:

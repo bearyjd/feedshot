@@ -74,8 +74,6 @@ def detail_png(seed: int = 0) -> bytes:
     return png(np.clip(pixels, 0, 255).astype(np.uint8))
 
 
-DESKEW_NOTE = {"correction_tenths": [0]}
-WB_NOTE = {"neutral_boxes": [[60, 20, 40, 20]], "cast": False}
 DETAIL_NOTE = {
     "dpi": 300,
     "flat_boxes": [[4, 4, 56, 88]],

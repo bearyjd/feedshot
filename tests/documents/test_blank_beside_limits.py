@@ -29,7 +29,6 @@ from tests.documents.helpers import colour_page
 BAR_TONE = 170
 BAR_MM = 0.3
 LEFT_MM, RIGHT_MM, ROW_MM = 30.0, 45.0, 60.0  # the first bar of a pair
-ARTEFACT_RUN_MM = 153.0
 SLANT = math.tan(math.radians(2.8))
 FRAGMENT_MM = 0.7  # shorter than a mark (a millimetre): dust
 REAL_FRAGMENT_TONE = 195  # the real fragments: darkest 194 to 197, 1.0 to 1.2 mm long, 0.17 thick

@@ -27,7 +27,6 @@ from tests.library.untrusted_helpers import sideways, with_mpf_bomb, with_pixel_
 
 BOMB_SECONDS = 3.0
 BOMB_PEAK_BYTES = 24 * 1024 * 1024
-APP_MARKERS = range(0xE0, 0xF0)
 MAX_PIXELS_CLAIM = 20_000
 
 
