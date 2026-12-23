@@ -34,7 +34,6 @@ _ROLES = (
     "cleanupOverride",
     "cleanupText",
     "cropped",
-    "cropText",
     "despeckleText",
     "deskewText",
 )
@@ -61,7 +60,6 @@ def _values(item: ReviewItem) -> dict[str, object]:
         "cleanupOverride": item.cleanup_override,
         "cleanupText": item.cleanup_text,
         "cropped": item.cropped,
-        "cropText": item.crop_text,
         "despeckleText": item.despeckle_text,
         "deskewText": item.deskew_text,
     }

@@ -33,11 +33,6 @@ TEARDOWN_SECONDS = 1.5  # how long the app takes to save its settings in the tes
 
 
 @pytest.fixture
-def quits(qapp: Any) -> list[float]:
-    return []
-
-
-@pytest.fixture
 def handlers(qapp: Any) -> Any:
     """Installs the signal handlers; they are removed again after the test."""
     undo: list[Any] = []
