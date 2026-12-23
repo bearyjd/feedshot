@@ -4,7 +4,8 @@ import hashlib
 import io
 import math
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
+from weakref import WeakKeyDictionary
 
 import numpy as np
 from PIL import Image
@@ -39,6 +40,11 @@ CONTROL_SCALE = 100
 BRIGHTNESS_SCALE = 200
 RGB_MIDPOINT = 0.5
 GRAY_WEIGHTS = (0.2126, 0.7152, 0.0722)
+
+# The encoded "before" preview of each source still in use. A source is immutable and hashed by
+# identity, so an entry cannot go stale, and it goes away with its source.
+_BEFORE_JPEGS: WeakKeyDictionary[PhotoSource, bytes] = WeakKeyDictionary()
+_BEFORE_LOCK = Lock()
 
 
 def _tone_tile(pixels: np.ndarray, tone: PhotoTone) -> np.ndarray:
@@ -184,6 +190,20 @@ def _preview_jpeg(
     return buffer.getvalue(), image.size
 
 
+def _before_jpeg(source: PhotoSource) -> bytes:
+    """The bounded preview of the unedited source, encoded once per source.
+
+    Encoding runs outside the lock: two jobs may both do it, but none waits for another.
+    """
+    with _BEFORE_LOCK:
+        cached = _BEFORE_JPEGS.get(source)
+    if cached is not None:
+        return cached
+    blob, _ = _preview_jpeg(source.pixels, bounded=True, icc_profile=source.icc_profile)
+    with _BEFORE_LOCK:
+        return _BEFORE_JPEGS.setdefault(source, blob)
+
+
 def _roi_blobs(
     source: PhotoSource, recipe: PhotoEditRecipe, selected_id: str, working: np.ndarray
 ) -> list[bytes]:
@@ -214,7 +234,7 @@ def _straightened_images(
     after_blob, size = _preview_jpeg(after, bounded=True, icc_profile=icc)
     del after
     _apply_color(buffer, recipe, source.effective_dpi, cancel)
-    before_blob, _ = _preview_jpeg(source.pixels, bounded=True, icc_profile=icc)
+    before_blob = _before_jpeg(source)
     working_blob, _ = _preview_jpeg(buffer, bounded=True, icc_profile=icc)
     blobs = [before_blob, after_blob, working_blob]
     if selected_id is not None:
@@ -237,7 +257,7 @@ def _preview_images(
         after = apply_geometry(working, recipe.geometry, cancel=cancel)
         _apply_color(after, recipe, dpi, cancel)
     _apply_color(working, recipe, dpi, cancel)
-    before_blob, _ = _preview_jpeg(source.pixels, bounded=True, icc_profile=icc)
+    before_blob = _before_jpeg(source)
     working_blob, size = _preview_jpeg(working, bounded=True, icc_profile=icc)
     after_blob = working_blob
     if after is not None:
