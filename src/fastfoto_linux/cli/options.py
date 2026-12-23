@@ -194,18 +194,26 @@ def add_scan_options(parser: argparse.ArgumentParser) -> None:
     add_transport_options(scanning)
 
 
-def prepare_output_root(args: argparse.Namespace) -> Path:
-    """``--out`` as an existing folder; it is only created when ``--mkdir`` says so.
+def output_folder_exists(out: Path, *, mkdir: bool) -> bool:
+    """Whether the output folder is there; a missing one is a usage error unless ``mkdir``.
 
     A missing folder is usually an unmounted drive or a typo, so it is not made up silently.
+    Nothing is created here.
     """
-    out: Path = args.out
     if out.is_dir():
-        return out
+        return True
     if out.exists():
         raise CliError(f"{out} exists but is not a folder", EXIT_USAGE)
-    if not args.mkdir:
+    if not mkdir:
         raise CliError(f"output folder {out} does not exist; create it or pass --mkdir", EXIT_USAGE)
+    return False
+
+
+def prepare_output_root(args: argparse.Namespace) -> Path:
+    """``--out`` as an existing folder; it is only created when ``--mkdir`` says so."""
+    out: Path = args.out
+    if output_folder_exists(out, mkdir=args.mkdir):
+        return out
     try:
         out.mkdir(parents=True)
     except OSError as error:

@@ -50,7 +50,7 @@ def test_default_form_makes_the_request_ffscan_scan_makes(out: Path, form: ScanF
     assert request.settings == build_settings(args)
     assert request.dpi == args.dpi
     assert request.duplex is (not args.simplex)
-    assert request.raw_policy is cmd_scan._raw_policy(args) is RawPolicy.AUTO
+    assert request.raw_policy is cmd_scan.raw_policy(args) is RawPolicy.AUTO
     assert request.raw_root == out
     assert request.target is TARGET
 

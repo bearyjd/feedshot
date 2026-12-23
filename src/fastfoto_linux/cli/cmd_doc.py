@@ -21,6 +21,7 @@ from fastfoto_linux.cli.doc_options import (
 from fastfoto_linux.cli.doc_rawdir import folder_pages, raw_folder
 from fastfoto_linux.cli.doc_summary import (
     PAGES_SCANNED,
+    page_count,
     print_document_summary,
     raw_pages_line,
 )
@@ -336,10 +337,6 @@ def _scan_into(request: DocumentScanRequest, root: Path) -> int:
     return EXIT_OK if session.ok else EXIT_PROCESSING_ERROR
 
 
-def _pages(count: int) -> str:
-    return f"{count} page" if count == 1 else f"{count} pages"
-
-
 def process_command(pages: Sequence[Path], request: DocumentScanRequest, root: Path) -> str:
     """The ``ffscan doc process`` command that makes the PDF this scan would have made from
     ``pages``: the same folder, resolution and every option that is not the default."""
@@ -383,7 +380,7 @@ def _report_kept(session: DocumentSessionResult, request: DocumentScanRequest, r
         if isinstance(session.error, ScannerError) and session.kept_pages:
             print(
                 f"ffscan: no PDF is made from part of a stack; to make one from the "
-                f"{_pages(len(session.kept_pages))} scanned, run:",
+                f"{page_count(len(session.kept_pages))} scanned, run:",
                 file=sys.stderr,
             )
             print(process_command(session.kept_pages, request, root), file=sys.stderr)
