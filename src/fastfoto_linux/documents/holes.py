@@ -69,10 +69,10 @@ import cv2
 import numpy as np
 
 from fastfoto_linux.documents.loader import WHITE, LoadedPage
-from fastfoto_linux.documents.marks import Mark, darkest_channel
+from fastfoto_linux.documents.marks import Mark
 from fastfoto_linux.documents.trim import Trimmed
 from fastfoto_linux.documents.units import MM_PER_INCH, mm_to_px
-from fastfoto_linux.imaging import RGB_NDIM
+from fastfoto_linux.imaging import RGB_NDIM, darkest_channel
 
 STAPLE_MAX_MM = 1.8  # a staple hole's whole shape is no longer than this (real: 1.35 at most)
 PUNCH_MIN_MM = 4.0  # a punched hole is a round disc at least this long (punches are about 6 mm)

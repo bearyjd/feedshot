@@ -72,12 +72,12 @@ import cv2
 import numpy as np
 
 from fastfoto_linux.documents.band import BOTTOM_EDGE, TOP_EDGE, EdgeRule, backing_mask, band_cut
-from fastfoto_linux.documents.guard import INK_DEVIATION, grey_of, holds_content, ink_clusters
+from fastfoto_linux.documents.guard import INK_DEVIATION, holds_content, ink_clusters
 from fastfoto_linux.documents.loader import MIN_PAGE_MM, WHITE, LoadedPage
 from fastfoto_linux.documents.marks import find_marks
 from fastfoto_linux.documents.modes import ColourMode
 from fastfoto_linux.documents.units import mm_to_px
-from fastfoto_linux.imaging import RGB_NDIM
+from fastfoto_linux.imaging import RGB_NDIM, darkest_channel
 
 # The tail below the paper.
 TAIL_WHITE_MIN = 250  # a column is part of the tail when it is at least this white (0-255)
@@ -203,7 +203,7 @@ def _tail_white(pixels: np.ndarray, dpi: int) -> float:
     columns = _tail_columns(pixels, dpi)
     if columns.size == 0:
         return float(WHITE)
-    probe = grey_of(pixels[-mm_to_px(TAIL_PROBE_MM, dpi) :])[:, columns]
+    probe = darkest_channel(pixels[-mm_to_px(TAIL_PROBE_MM, dpi) :])[:, columns]
     return float(np.median(probe))
 
 
@@ -214,7 +214,7 @@ def _lowest_ink(page: LoadedPage, start: int) -> int | None:
     levels below the tail's white, in any of the tail columns. Unlike a mark it needs no
     contrast with the paper, and unlike a row's tone it sees one short word.
     """
-    grey = grey_of(page.pixels[start:])[:, _tail_columns(page.pixels, page.dpi)]
+    grey = darkest_channel(page.pixels[start:])[:, _tail_columns(page.pixels, page.dpi)]
     white = _tail_white(page.pixels, page.dpi)
     boxes = ink_clusters(grey <= white - INK_DEVIATION, page.dpi)
     if not boxes.size:
