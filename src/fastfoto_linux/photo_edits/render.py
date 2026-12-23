@@ -33,7 +33,7 @@ from fastfoto_linux.photo_edits.results import PhotoPreview
 GAUSS_SUPPORT_SIGMAS = 4
 MIN_PADDING_PX = 2
 PREVIEW_QUALITY = 90
-TONE_TILE_PIXELS = 262_144
+TONE_TILE_PIXELS = 16_384  # small enough that the float64 temporaries stay in the CPU cache
 RGB_MAX = 255
 CONTROL_SCALE = 100
 BRIGHTNESS_SCALE = 200
