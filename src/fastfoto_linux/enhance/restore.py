@@ -99,6 +99,7 @@ LOW_KEY_FULL_GAIN_MEDIAN = 96.0  # at and above this median the full gain cap ap
 BLACK_SHIFT_FLOOR = 12.0  # levels a black point may always move; a guard (see module doc)
 BLACK_SHIFT_PER_CHROMA = 1.5  # further levels per unit of cast chroma measured at the neutrals
 DESATURATED_MEAN_CHROMA = 10.0  # saturation recovery fades out as mean chroma reaches this
+HIST_BAND_PIXELS = 2**24 - 1  # cv2.calcHist counts in float32, exact up to 2**24 per bin
 CLAHE_CLIP_LIMIT = 1.5  # subtle: close to plain histogram equalisation's lower bound
 CLAHE_TILE_MM = 25.0
 CLAHE_MIN_TILES = 2
@@ -202,10 +203,15 @@ def _frame_box(img: np.ndarray) -> tuple[int, int, int, int] | None:
 
 
 def _histograms(inner: np.ndarray) -> np.ndarray:
-    """Exact per-channel 256-bin histograms."""
-    return np.stack(
-        [np.bincount(inner[..., c].ravel(), minlength=LUT_SIZE) for c in range(RGB_CHANNELS)]
-    )
+    """Exact per-channel 256-bin histograms, summed over bands of rows."""
+    hist = np.zeros((RGB_CHANNELS, LUT_SIZE), dtype=np.int64)
+    rows = max(1, HIST_BAND_PIXELS // inner.shape[1])
+    for top in range(0, inner.shape[0], rows):
+        band = inner[top : top + rows]
+        for c in range(RGB_CHANNELS):
+            counts = cv2.calcHist([band], [c], None, [LUT_SIZE], [0, LUT_SIZE])
+            hist[c] += counts.ravel().astype(np.int64)
+    return hist
 
 
 def _channel_stats(hist: np.ndarray, settings: RestoreSettings) -> tuple[float, float, float]:
@@ -250,20 +256,29 @@ def _common_move(low: float, high: float, median: float, max_gain: float) -> tup
     return cap, -weight * full_gain * black
 
 
-def _luminance_move(inner: np.ndarray, gain: float, offset: float) -> np.ndarray:
+def _luma(inner: np.ndarray) -> np.ndarray:
+    """Mean of the three channels, rounded."""
+    return cv2.transform(inner, np.full((1, RGB_CHANNELS), 1.0 / RGB_CHANNELS, np.float32))
+
+
+def _luminance_move(inner: np.ndarray, luma: np.ndarray, gain: float, offset: float) -> np.ndarray:
     """Apply a move to the luminance only: every pixel keeps its own colour offsets."""
-    luma = cv2.transform(inner, np.full((1, RGB_CHANNELS), 1.0 / RGB_CHANNELS, np.float32))
-    delta = _affine_lut(gain, offset)[luma].astype(np.int16) - luma
-    return np.clip(inner.astype(np.int16) + delta[..., None], 0, FULL_SCALE).astype(np.uint8)
+    levels = np.arange(LUT_SIZE, dtype=np.uint8)
+    moved = _affine_lut(gain, offset)
+    # A level only goes up or down, so one of the two saturating steps is always zero.
+    up = cv2.LUT(luma, np.maximum(moved, levels) - levels)
+    down = cv2.LUT(luma, levels - np.minimum(moved, levels))
+    raised = cv2.add(inner, cv2.cvtColor(up, cv2.COLOR_GRAY2RGB))
+    return cv2.subtract(raised, cv2.cvtColor(down, cv2.COLOR_GRAY2RGB))
 
 
 def _stretch_luminance(inner: np.ndarray, settings: RestoreSettings) -> np.ndarray:
     """Common move, measured on the luminance, applied to the luminance only."""
-    luma = cv2.transform(inner, np.full((1, RGB_CHANNELS), 1.0 / RGB_CHANNELS, np.float32))
+    luma = _luma(inner)
     low, high, median = _channel_stats(np.bincount(luma.ravel(), minlength=LUT_SIZE), settings)
     if high - low < MIN_RANGE_LEVELS:
         return inner.copy()
-    return _luminance_move(inner, *_common_move(low, high, median, settings.max_gain))
+    return _luminance_move(inner, luma, *_common_move(low, high, median, settings.max_gain))
 
 
 def _balances(spans: list[float], reference: float) -> list[float]:
@@ -346,7 +361,8 @@ def _restore_inner(inner: np.ndarray, settings: RestoreSettings) -> np.ndarray:
         active = _active_channels(stats)
         if not active:
             return inner.copy()
-        return _luminance_move(inner, *_common_move(*_reference(stats, active), settings.max_gain))
+        move = _common_move(*_reference(stats, active), settings.max_gain)
+        return _luminance_move(inner, _luma(inner), *move)
     limit = _black_shift_limit(evidence)
     luts = np.stack(_balanced_luts(stats, settings.max_gain, limit), axis=-1)
     return cv2.LUT(inner, luts.reshape(LUT_SIZE, 1, RGB_CHANNELS))
@@ -363,6 +379,14 @@ def _stretch_channels(
     return out
 
 
+def _chroma_lut(scale: float) -> np.ndarray:
+    """Table for a LAB image: L unchanged, a* and b* scaled about neutral."""
+    chroma = np.arange(LUT_SIZE, dtype=np.float32) - LAB_NEUTRAL
+    ab = np.clip(np.rint(chroma * scale + LAB_NEUTRAL), 0, FULL_SCALE).astype(np.uint8)
+    lightness = np.arange(LUT_SIZE, dtype=np.uint8)
+    return np.stack((lightness, ab, ab), axis=-1).reshape(LUT_SIZE, 1, RGB_CHANNELS)
+
+
 def _recover_saturation(
     img: np.ndarray, gain: float, box: tuple[int, int, int, int] | None
 ) -> np.ndarray:
@@ -375,15 +399,12 @@ def _recover_saturation(
         return img
     scale = 1.0 + (gain - 1.0) * deficit
     lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
-    chroma = lab[..., 1:].astype(np.float32) - LAB_NEUTRAL
-    boosted = lab.copy()
-    boosted[..., 1:] = np.clip(np.rint(chroma * scale + LAB_NEUTRAL), 0, FULL_SCALE).astype(
-        np.uint8
-    )
-    # Apply only the change the boost makes, so the 8-bit LAB round trip adds no error.
-    delta = cv2.cvtColor(boosted, cv2.COLOR_LAB2RGB).astype(np.int16)
-    delta -= cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
-    return np.clip(img.astype(np.int16) + delta, 0, FULL_SCALE).astype(np.uint8)
+    boosted = cv2.cvtColor(cv2.LUT(lab, _chroma_lut(scale)), cv2.COLOR_LAB2RGB)
+    plain = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    # Apply only the change the boost makes, so the 8-bit LAB round trip adds no error. Each value
+    # only rises or falls, so one of the two saturating steps is always zero.
+    raised = cv2.add(img, cv2.subtract(boosted, plain))
+    return cv2.subtract(raised, cv2.subtract(plain, boosted))
 
 
 def _local_contrast(img: np.ndarray, dpi: float) -> np.ndarray:
