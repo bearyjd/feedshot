@@ -10,13 +10,14 @@ from tests.gui.qt import require_qt
 
 require_qt()
 
+from PySide6.QtCore import QPointF
 from PySide6.QtQuick import QQuickItem
 
 from fastfoto_linux.documents import OcrCancelledError, OcrStatus, ocr_languages
 from fastfoto_linux.documents.ocr_languages import Inventory, Language
 from tests.gui.doc_helpers import ScriptedDocumentSession, clean_document
 from tests.gui.qt import test_qml_documents, test_qml_languages
-from tests.gui.qt.qt_helpers import child, click, settle, wait_until
+from tests.gui.qt.qt_helpers import child, click, settle, wait_for_layout, wait_until
 
 pytestmark = pytest.mark.usefixtures("kirigami", "ocrmypdf_comes_with_the_app")
 open_window = test_qml_documents.open_window
@@ -44,6 +45,15 @@ def overflowing(root: QQuickItem) -> list[str]:
     return found
 
 
+def documents_form(window: Any) -> dict[str, tuple[float, float]]:
+    """Where the controls of the Documents form are across the window, and how wide."""
+    found = {}
+    for name in DOCUMENT_FORM_CONTROLS:
+        item = child(window, name)
+        found[name] = (item.mapToScene(QPointF(0, 0)).x(), item.width())
+    return found
+
+
 def fits(item: QQuickItem) -> bool:
     """The item and every ancestor lie within their parent's width."""
     while item.parentItem() is not None:
@@ -51,6 +61,31 @@ def fits(item: QQuickItem) -> bool:
             return False
         item = item.parentItem()
     return True
+
+
+# Controls that reach the right edge of the form, so they are the first to be cut off.
+DOCUMENT_FORM_CONTROLS = (
+    "docChooseFolderButton",
+    "docNameField",
+    "docColourBox",
+    "docCleanupHint",
+    "docDeskewHint",
+    "docDpiBox",
+    "docLanguageToggle",
+    "docRefreshLanguagesButton",
+)
+
+
+@pytest.mark.parametrize("width", [None, 800, 900, 1024, 1152, 1400])
+def test_the_documents_form_is_never_wider_than_its_pane(
+    make_doc_bridge: Any, open_window: Any, width: int | None
+) -> None:
+    """The pane clips what sticks out, so a control there can be neither seen nor clicked."""
+    window, _ = open_window(make_doc_bridge())
+    window.setWidth(width or window.property("minimumWidth"))
+    wait_for_layout(window, lambda: documents_form(window))
+    cut_off = [name for name in DOCUMENT_FORM_CONTROLS if not fits(child(window, name))]
+    assert cut_off == []
 
 
 # -- the language picker ------------------------------------------------------------------------

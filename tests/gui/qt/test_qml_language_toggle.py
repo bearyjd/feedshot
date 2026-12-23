@@ -14,7 +14,7 @@ from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 
 from tests.gui.qt import test_qml_documents
-from tests.gui.qt.qt_helpers import child, settle
+from tests.gui.qt.qt_helpers import child, settle, wait_for_layout
 
 pytestmark = pytest.mark.usefixtures("kirigami", "ocrmypdf_comes_with_the_app")
 open_window = test_qml_documents.open_window
@@ -26,8 +26,14 @@ TALL = 2400  # tall enough that the form needs no scrolling to show the picker
 def show(window: Any, width: int | None = None) -> tuple[Any, Any]:
     window.setHeight(TALL)
     window.setWidth(int(width or window.property("minimumWidth")))
-    settle()
-    return child(window, "docLanguagePicker"), child(window, "docLanguageToggle")
+    toggle = child(window, "docLanguageToggle")
+    at_rest(window, toggle)
+    return child(window, "docLanguagePicker"), toggle
+
+
+def at_rest(window: Any, item: QQuickItem) -> None:
+    """Wait until the layout has put ``item`` in its final place, so that a click can hit it."""
+    wait_for_layout(window, lambda: item.mapRectToScene(item.boundingRect()).getRect())
 
 
 def centre(window: Any, item: QQuickItem) -> QPoint:
@@ -69,7 +75,7 @@ def test_a_real_mouse_click_on_the_toggle_expands_and_collapses_the_list(
     QTest.mouseClick(
         window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre(window, toggle)
     )
-    settle()
+    at_rest(window, toggle)
     assert picker.property("expanded") is True
     assert child(window, "docLanguageScroll").property("visible")
     QTest.mouseClick(

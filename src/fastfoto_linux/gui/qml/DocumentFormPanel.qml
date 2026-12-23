@@ -21,6 +21,9 @@ QQC2.ScrollView {
 
     contentWidth: availableWidth
 
+    // Every text that wraps needs a preferred width. Without one FormLayout counts the whole
+    // unwrapped line, falls back to one column and pushes the controls out of the pane, where they
+    // are clipped.
     Kirigami.FormLayout {
         width: panel.availableWidth
 
@@ -53,6 +56,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docFolderError"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             visible: bridge.form.output_folder !== "" && panel.error("output_folder") !== ""
             text: panel.error("output_folder")
             textFormat: Text.PlainText
@@ -75,6 +80,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docNameError"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             visible: panel.error("name") !== ""
             text: panel.error("name")
             textFormat: Text.PlainText
@@ -172,6 +179,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docCleanupHint"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             text: qsTr("Off by default. Light and Strong lighten paper tone of grey and colour pages; black-and-white pages are not changed by paper cleanup. Check it in the preview.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
@@ -213,6 +222,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docPresetHint"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             text: qsTr("Small stores pages at 200 dpi at most; Lossless makes a large PDF.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
@@ -243,6 +254,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docDespeckleHint"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             text: qsTr("Remove specks deletes tiny isolated dots from black-and-white pages; dots near text are kept.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
@@ -273,6 +286,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docDeskewHint"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             text: qsTr("Measures each new scan's page tilt (0.3 to 10 degrees) and straightens it; you can undo it per page in the review. Pages opened again are never measured.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
@@ -389,6 +404,8 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "docLangsError"
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.minimumWidth: 0
             visible: panel.error("langs") !== ""
             text: panel.error("langs")
             textFormat: Text.PlainText
