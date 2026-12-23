@@ -26,7 +26,7 @@ def page_name(number: int) -> str:
 
 def save_page(directory: Path, number: int, frame: np.ndarray, dpi: int = DPI) -> Path:
     path = directory / page_name(number)
-    Image.fromarray(frame).save(path, dpi=(dpi, dpi))
+    Image.fromarray(frame).save(path, dpi=(dpi, dpi), compress_level=1)  # same pixels, faster
     return path
 
 

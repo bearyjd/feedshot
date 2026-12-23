@@ -256,5 +256,5 @@ def write_png(
     writes a 1-bit PNG from a 0/255 array), with ``dpi`` unless it is None."""
     picture = Image.fromarray(pixels >= 128) if mode == "1" else Image.fromarray(pixels)
     extra = {} if dpi is None else {"dpi": (dpi, dpi)}
-    picture.save(path, "PNG", **extra)
+    picture.save(path, "PNG", compress_level=1, **extra)  # same pixels, faster
     return path
