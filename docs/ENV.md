@@ -51,7 +51,7 @@ Flags: `--dry-run`, `--uninstall`, `--with-tesseract`, `--help`.
 | `CI` | no | If set, `real_scans` and `hardware` tests are skipped. | unset |
 | `QT_QPA_PLATFORM`, `QT_QUICK_BACKEND` | no | Qt tests default them to `offscreen` and `software`. | as stated |
 | `XDG_RUNTIME_DIR` | no | Qt tests create a temporary one when it is missing. | temporary folder |
-| `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `OPENCV_FOR_THREADS_NUM` | no | CI sets them to `1` so xdist workers do not each start a thread per CPU. | unset |
+| `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `OPENCV_FOR_THREADS_NUM` | no | Threads of the numeric libraries. CI and the tests set them to `1` so xdist workers do not each start a thread per CPU; a value you set yourself wins. | `1` in tests |
 <!-- END AUTO-GENERATED -->
 
 ## Notes

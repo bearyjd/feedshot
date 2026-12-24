@@ -7,6 +7,8 @@ check a cropper against ground truth. Optional knobs reproduce harder real-world
 band, rolled-off edges, a soft shadow around the print, pale or cream paper, sky-coloured areas.
 """
 
+import functools
+from collections.abc import Callable
 from typing import Literal
 
 import cv2
@@ -17,6 +19,10 @@ from fastfoto_linux.pipeline.geometry import mm_to_px
 
 Side = Literal["front", "back"]
 Strip = Literal["left", "right"] | None
+
+DEFAULT_DPI = 150
+CACHED_MAX_DPI = 150  # larger frames would pile up in the memory of every xdist worker
+CACHED_FRAMES = 16
 
 BACKGROUND_RGB = (202, 210, 219)
 BACKGROUND_NOISE_STD = 3.0
@@ -279,9 +285,26 @@ def _paint_strip(rows: np.ndarray, side: Strip, strip: int, height: int) -> None
         rows[:height, rows.shape[1] - strip :] = STRIP_GREY
 
 
+def _cache_small_frames[**P](
+    paint: Callable[P, tuple[np.ndarray, Box]],
+) -> Callable[P, tuple[np.ndarray, Box]]:
+    """Paint each small frame once; every caller still gets a copy of its own to write to."""
+    cached = functools.lru_cache(maxsize=CACHED_FRAMES)(paint)
+
+    @functools.wraps(paint)
+    def frame(*args: P.args, **kwargs: P.kwargs) -> tuple[np.ndarray, Box]:
+        if kwargs.get("dpi", DEFAULT_DPI) > CACHED_MAX_DPI:
+            return paint(*args, **kwargs)
+        canvas, box = cached(*args, **kwargs)
+        return canvas.copy(), box
+
+    return frame
+
+
+@_cache_small_frames
 def make_frame(  # noqa: PLR0913
     *,
-    dpi: int = 150,
+    dpi: int = DEFAULT_DPI,
     photo_mm: tuple[float, float] = (178, 127),
     offset_mm: tuple[float, float] = (20, 0.5),
     side: Side = "front",
@@ -358,7 +381,7 @@ def make_frame(  # noqa: PLR0913
 
 def make_duplex_sheet(  # noqa: PLR0913
     *,
-    dpi: int = 150,
+    dpi: int = DEFAULT_DPI,
     photo_mm: tuple[float, float] = (178, 127),
     back_offset_mm: tuple[float, float] = (20, 0.5),
     rng_seed: int = 0,

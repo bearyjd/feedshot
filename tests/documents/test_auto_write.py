@@ -16,13 +16,6 @@ from tests.documents.draft_helpers import hand_draft
 from tests.documents.store_helpers import store_settings
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 def test_mixed_auto_pdf_uses_colour_grey_and_bilevel_pages(tmp_path: Path, out: Path) -> None:
     pages = write_auto_pages(tmp_path / "pages", ("stamp", "gradient", "text"))
     original = source_hashes(pages)

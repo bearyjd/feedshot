@@ -165,15 +165,6 @@ def random_page(seed: int) -> tuple[np.ndarray, int]:
     return page, dpi
 
 
-def halftone_mask(dpi: int) -> np.ndarray:
-    """An A4 page (True where white) whose black pixels are every other pixel of every other row:
-    about a quarter of all pixels, each its own 8-connected component."""
-    height, width = (3508, 2480) if dpi == 300 else (7016, 4960)
-    white = np.ones((height, width), dtype=bool)
-    white[::2, ::2] = False
-    return white
-
-
 def dense_page(seed: int) -> tuple[np.ndarray, int]:
     """A small seeded page of dot grids (pitch 2 to 4) with isolated specks around them."""
     rng = np.random.default_rng(seed)

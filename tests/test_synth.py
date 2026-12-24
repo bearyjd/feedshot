@@ -187,3 +187,12 @@ def test_edge_strip_can_run_through_the_tail() -> None:
     assert (off[-1] == 255).all()
     assert (on[-1, 0] == 248).all()
     assert (on[-1, 5:] == 255).all()
+
+
+def test_changing_a_frame_does_not_change_the_next_one() -> None:
+    first, box = make_frame(rng_seed=11)
+    untouched = first.copy()
+    first[:] = 0
+    second, same_box = make_frame(rng_seed=11)
+    assert np.array_equal(second, untouched)
+    assert same_box == box

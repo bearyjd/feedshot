@@ -93,6 +93,25 @@ def test_trusted_tmp_path_is_used_as_is(tmp_path: Path, monkeypatch: pytest.Monk
     assert list(_trusted_tmp.trusted_tmp_path(tmp_path)) == [tmp_path]
 
 
+def test_folders_made_in_a_trusted_tmp_path_are_private_whatever_the_umask(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_trusted_tmp, "untrusted_ancestor", probe(set()))
+    group_writable = 0o002  # the default on distributions that give each user their own group
+    old = os.umask(group_writable)
+    try:
+        fixture = _trusted_tmp.trusted_tmp_path(tmp_path)
+        data = next(fixture) / "data"
+        data.mkdir()
+        with pytest.raises(StopIteration):
+            next(fixture)
+        restored = os.umask(group_writable)
+    finally:
+        os.umask(old)
+    assert stat.S_IMODE(data.stat().st_mode) == 0o755
+    assert restored == group_writable
+
+
 @pytest.mark.parametrize("locked_mode", [0o500, 0o200, 0o000])
 def test_untrusted_tmp_path_moves_to_the_runtime_dir_and_is_removed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locked_mode: int

@@ -47,13 +47,6 @@ def settings(out: Path, **changes: Any) -> DocumentSettings:
 
 
 @pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
-@pytest.fixture
 def raw(tmp_path: Path) -> Path:
     return tmp_path / "raw"
 

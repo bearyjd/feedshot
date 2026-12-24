@@ -24,13 +24,6 @@ from tests.documents.holes_helpers import STAPLED_DPI, stapled_sheet, text
 DPI = STAPLED_DPI
 
 
-@pytest.fixture
-def out(tmp_path: Path) -> Path:
-    folder = tmp_path / "out"
-    folder.mkdir()
-    return folder
-
-
 def run(tmp_path: Path, out: Path, scenes: list[Scene], **changes: Any) -> DocumentResult:
     pages = write_pages(tmp_path / "raw", scenes)
     return build_document(pages, DocumentSettings(output_root=out, ocr=OcrMode.OFF, **changes))

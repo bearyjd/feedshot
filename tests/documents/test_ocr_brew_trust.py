@@ -25,12 +25,6 @@ ROOT = 0
 STRANGER = 4242
 
 
-def make_folder(path: Path, mode: int) -> Path:
-    path.mkdir(parents=True, exist_ok=True)
-    path.chmod(mode)
-    return path
-
-
 @pytest.fixture
 def brew_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Homebrew's folder, with a tesseract and a brew in it; the test sets its permissions."""

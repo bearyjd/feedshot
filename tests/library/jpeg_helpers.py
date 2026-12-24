@@ -126,11 +126,6 @@ def displayed_array(data: bytes) -> np.ndarray:
         return np.array(ImageOps.exif_transpose(image).convert("RGB"))
 
 
-def tag_of(data: bytes) -> int | None:
-    with Image.open(io.BytesIO(data)) as image:
-        return image.getexif().get(ORIENTATION)
-
-
 def same_picture(first: np.ndarray, second: np.ndarray) -> bool:
     if first.shape != second.shape:
         return False
