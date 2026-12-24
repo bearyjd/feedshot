@@ -1,12 +1,13 @@
 """Reading a plan: a pipe or a link where the plan should be is an error, never a hang."""
 
+import csv
 import os
 from pathlib import Path
 
 import pytest
 
 from fastfoto_linux.library import plan as plan_module
-from fastfoto_linux.library.plan import PlanError, read_plan, write_plan
+from fastfoto_linux.library.plan import PLAN_COLUMNS, PlanError, read_plan, write_plan
 
 PLAN_TIMEOUT_S = 10
 
@@ -56,3 +57,16 @@ def test_a_folder_in_place_of_the_plan_is_an_error_not_a_crash(
 ) -> None:
     with pytest.raises(PlanError):
         read_plan(tmp_path, library)
+
+
+@pytest.mark.parametrize("damaged_header", [True, False])
+def test_an_unbalanced_quote_in_a_long_plan_is_a_plan_error_with_its_line(
+    tmp_path: Path, library: Path, damaged_header: bool
+) -> None:
+    row = "a.jpg,keep,0,1,1,0.000,upright,1,1,\n"
+    header = ",".join(PLAN_COLUMNS) + "\n"
+    start = '"' + header if damaged_header else header + '"'
+    plan = tmp_path / "plan.csv"
+    plan.write_text(start + row * (csv.field_size_limit() // len(row) + 1))
+    with pytest.raises(PlanError, match=r"^line \d+: field larger than field limit"):
+        read_plan(plan, library)

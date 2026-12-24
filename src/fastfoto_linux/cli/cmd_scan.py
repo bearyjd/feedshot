@@ -19,11 +19,6 @@ from fastfoto_linux.pipeline.process import ProcessSettings, process_pages
 from fastfoto_linux.scanner import ScanTarget, resolve_target, run_scan
 from fastfoto_linux.session import RawReason, ScanRequest, SessionResult, run_session
 
-# Under the names this module has always had them: tests call and replace these here.
-_raw_policy = raw_policy
-_announce_stage = announce_stage
-_log_page = log_page
-
 
 def add_parser(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     parser = subparsers.add_parser(
@@ -59,11 +54,11 @@ def _scan_into(
         dpi=args.dpi,
         duplex=not args.simplex,
         settings=settings,
-        raw_policy=_raw_policy(args),
+        raw_policy=raw_policy(args),
         raw_parent=root,
     )
     session = run_session(
-        request, on_page=_log_page, on_stage=_announce_stage, scan=run_scan, process=process_pages
+        request, on_page=log_page, on_stage=announce_stage, scan=run_scan, process=process_pages
     )
     try:
         if session.process is not None:

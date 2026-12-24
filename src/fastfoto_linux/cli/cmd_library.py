@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from fastfoto_linux.cli.errors import EXIT_OK, EXIT_PROCESSING_ERROR, EXIT_USAGE, CliError
-from fastfoto_linux.cli.options import common_parent
+from fastfoto_linux.cli.options import common_parent, output_folder_exists
 from fastfoto_linux.library.apply import apply_plan
 from fastfoto_linux.library.decide import decide_files
 from fastfoto_linux.library.plan import PlanError, read_plan, write_plan
@@ -120,22 +120,12 @@ def run_check(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _require_output_folder(out: Path, *, mkdir: bool) -> None:
-    """A missing folder is usually an unmounted drive or a typo, so it is only made on request."""
-    if out.is_dir():
-        return
-    if out.exists():
-        raise CliError(f"{out} exists but is not a folder", EXIT_USAGE)
-    if not mkdir:
-        raise CliError(f"output folder {out} does not exist; create it or pass --mkdir", EXIT_USAGE)
-
-
 def run_fix(args: argparse.Namespace) -> int:
     src = _existing_folder(args.source)
     with _as_usage_errors():
         check_roots(src, args.out)
         rows = read_plan(args.plan, src)
-    _require_output_folder(args.out, mkdir=args.mkdir)
+    output_folder_exists(args.out, mkdir=args.mkdir)  # refuses; apply_plan makes a missing one
     with _as_usage_errors():
         result = apply_plan(rows, src, args.out, make_dest=args.mkdir)
     print(format_fix(result, args.out))

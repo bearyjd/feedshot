@@ -49,7 +49,8 @@ def raw_pages_line(session: DocumentSessionResult) -> str:
     return f"raw pages: kept in {session.raw_dir} ({_KEPT_BECAUSE[session.raw_reason]})"
 
 
-def _page_count(count: int) -> str:
+def page_count(count: int) -> str:
+    """``count`` with its noun: "1 page", "3 pages"."""
     return f"{count} page" if count == 1 else f"{count} pages"
 
 
@@ -70,7 +71,7 @@ def print_document_summary(
     print(f"pages in the PDF{'s' if several else ''}: {result.pages_in_pdf}")
     print(_searchable_line(result, install_hint))
     for part in result.parts:
-        count = f" ({_page_count(part.pages)})" if several else ""
+        count = f" ({page_count(part.pages)})" if several else ""
         print(f"file written: {part.pdf}{count}")
     print(raw_line)
     if not result.ok:

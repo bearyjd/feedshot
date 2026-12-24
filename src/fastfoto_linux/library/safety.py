@@ -84,11 +84,17 @@ def _is_inside(path: Path, root: Path) -> bool:
 
 def resolve_inside(root: Path, relative: str) -> Path:
     """``root / relative`` resolved; UnsafePathError unless it is a plain relative path inside."""
-    pure = _plain_relative(relative)
-    resolved_root = root.resolve()
-    resolved = (resolved_root / pure).resolve()
+    return resolve_below(root.resolve(), relative, shown=root)
+
+
+def resolve_below(resolved_root: Path, relative: str, *, shown: Path | None = None) -> Path:
+    """``resolve_inside`` for a root that is resolved already, so many paths can share one resolve.
+
+    ``shown`` is the root as the error message names it (``resolved_root`` if not given).
+    """
+    resolved = (resolved_root / _plain_relative(relative)).resolve()
     if not _is_inside(resolved, resolved_root):
-        raise UnsafePathError(f"{relative!r} leads outside {root}")
+        raise UnsafePathError(f"{relative!r} leads outside {shown or resolved_root}")
     return resolved
 
 
