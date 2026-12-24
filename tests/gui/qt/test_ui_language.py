@@ -16,7 +16,7 @@ from PySide6.QtGui import QAccessible
 
 from fastfoto_linux.gui.qt import translation
 from tests.gui.qt import test_qml, test_qml_documents
-from tests.gui.qt.qt_helpers import child, settle
+from tests.gui.qt.qt_helpers import child, settle, wait_for_layout
 from tests.gui.qt.test_power_settings import open_settings
 from tests.gui.qt.test_qml_accessibility import unnamed
 from tests.gui.qt.test_qml_narrow import fits, narrow
@@ -187,6 +187,12 @@ def geometry(window: Any, names: tuple[str, ...]) -> dict[str, tuple[float, ...]
     return found
 
 
+def geometry_at_rest(window: Any, names: tuple[str, ...]) -> dict[str, tuple[float, ...]]:
+    """The geometry once the layout has finished moving the controls."""
+    wait_for_layout(window, lambda: geometry(window, names))
+    return geometry(window, names)
+
+
 def test_german_labels_are_shown_and_the_scan_row_fits_the_narrowest_window(
     make_bridge: Any, open_window: Any
 ) -> None:
@@ -211,12 +217,12 @@ def test_german_does_not_move_a_single_control_of_the_form(
     narrow(warm_up)
     english, _ = open_window(make_bridge())
     narrow(english)
-    before = geometry(english, FORM_CONTROLS)
+    before = geometry_at_rest(english, FORM_CONTROLS)
     assert len(before) >= 5
     assert translation.activate("de")
     german, _ = open_window(make_bridge())
     narrow(german)
-    assert geometry(german, FORM_CONTROLS) == before
+    assert geometry_at_rest(german, FORM_CONTROLS) == before
 
 
 def test_german_settings_page_fits_the_narrowest_window(make_bridge: Any, open_window: Any) -> None:
@@ -328,11 +334,9 @@ def test_german_does_not_move_a_single_control_of_the_documents_form(
     def measured() -> tuple[dict, dict]:
         window, _ = open_window(make_doc_bridge())
         narrow(window)
-        settle()
-        collapsed = geometry(window, DOCUMENT_CONTROLS)
+        collapsed = geometry_at_rest(window, DOCUMENT_CONTROLS)
         click(child(window, "docLanguageToggle"))
-        settle()
-        return collapsed, geometry(window, DOCUMENT_CONTROLS)
+        return collapsed, geometry_at_rest(window, DOCUMENT_CONTROLS)
 
     measured()  # the first windows load icons and settle; later ones are alike
     measured()

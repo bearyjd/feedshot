@@ -29,7 +29,7 @@ import numpy as np
 
 from fastfoto_linux.documents.loader import LoadedPage, require_size
 from fastfoto_linux.documents.units import MM_PER_INCH, mm_to_px
-from fastfoto_linux.imaging import RGB_NDIM
+from fastfoto_linux.imaging import darkest_channel
 
 WORK_DPI = 150  # pages sharper than this are shrunk (keeping the darkest pixel) before analysis
 BACKGROUND_KERNEL_MM = 8.0  # dark features thinner than this are ink, not paper
@@ -76,26 +76,17 @@ class Mark:
     y1: int
 
 
-def darkest_channel(pixels: np.ndarray) -> np.ndarray:
-    """The darkest of the colour channels, so coloured ink and highlighter count as ink. (For an
-    8-bit colour page ``cv2`` takes the minimum of the split channels, 20 times faster than
-    ``min(axis=2)`` and the same result.)"""
-    if pixels.ndim != RGB_NDIM:
-        return pixels
-    if pixels.dtype == np.uint8:
-        red, green, blue = cv2.split(pixels)
-        return cv2.min(cv2.min(red, green), blue)
-    return pixels.min(axis=2)
-
-
 def shrink_keeping_darkest(grey: np.ndarray, factor: int) -> np.ndarray:
     """``grey`` reduced ``factor`` times keeping the darkest pixel of each block: thin pencil
     strokes keep their full contrast."""
     if factor == 1:
         return grey
     height, width = (size // factor * factor for size in grey.shape)
-    blocks = grey[:height, :width].reshape(height // factor, factor, width // factor, factor)
-    return blocks.min(axis=(1, 3))
+    small = grey[:height:factor, :width:factor].copy()
+    for dy in range(factor):
+        for dx in range(factor):
+            np.minimum(small, grey[dy:height:factor, dx:width:factor], out=small)
+    return small
 
 
 def _paper_tone(grey: np.ndarray) -> int:

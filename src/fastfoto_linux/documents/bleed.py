@@ -27,9 +27,10 @@ import numpy as np
 from fastfoto_linux.documents.draft import BoxN, InkMap
 from fastfoto_linux.documents.holes import SHIFT_MM, _comparable, _frame_width, _window
 from fastfoto_linux.documents.loader import WHITE
-from fastfoto_linux.documents.marks import Mark, darkest_channel
+from fastfoto_linux.documents.marks import Mark
 from fastfoto_linux.documents.trim import Trimmed
 from fastfoto_linux.documents.units import mm_to_px
+from fastfoto_linux.imaging import darkest_channel
 
 SHARE_MIN = 0.5  # at least this share of a page's marks must be explained
 SHOW_THROUGH_IOU = 0.4  # a mark and its mirrored shape overlap by this share of their union

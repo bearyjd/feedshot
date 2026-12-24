@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from fastfoto_linux.cli import main
+from fastfoto_linux.documents import analyse
 from fastfoto_linux.documents.draft_edit import set_cleanup, set_crop, set_document_cleanup
 from fastfoto_linux.documents.draft_store import save_draft
 from fastfoto_linux.documents.modes import CleanupPolicy
@@ -45,6 +46,22 @@ def stored(tmp_path: Path, out: Path, level: CleanupPolicy) -> Path:
     draft = set_document_cleanup(analysed(folder, pages, settings), level)
     save_draft(set_crop(set_cleanup(draft, 2, STRONG), 1, CROP), settings)
     return folder
+
+
+def test_a_dry_run_of_loose_pages_encodes_none(tmp_path, out, capsys, monkeypatch) -> None:
+    encoded: list[object] = []
+    original = analyse.encode_page
+
+    def spy(page, *args, **kwargs):
+        encoded.append(page)
+        return original(page, *args, **kwargs)
+
+    monkeypatch.setattr(analyse, "encode_page", spy)
+    pages = shaded_pages(tmp_path / "raw", count=2)
+    text = dry_run(capsys, out, pages, "--cleanup", "light", "--colour", "grey", "--rotate", "1:90")
+    assert row(text, 1).endswith("; cleanup=light")
+    assert row(text, 2).endswith("; cleanup=light")
+    assert encoded == []
 
 
 def test_each_kept_page_shows_its_level_an_override_and_a_crop(tmp_path, out, capsys) -> None:

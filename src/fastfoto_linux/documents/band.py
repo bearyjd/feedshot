@@ -101,6 +101,7 @@ import cv2
 import numpy as np
 
 from fastfoto_linux.documents.units import mm_to_px
+from fastfoto_linux.imaging import darkest_channel
 from fastfoto_linux.pipeline.crop import BACKGROUND_PRIOR_RGB, BACKGROUND_PRIOR_TOLERANCE
 
 BAND_SHARE = 0.95  # a band row is at least this share backing, of its non-white pixels
@@ -220,7 +221,7 @@ def band_cut(pixels: np.ndarray, dpi: int, rule: EdgeRule) -> int | None:
     pixels are backing (within the tolerance of ``trim``) stay.
     """
     window = _edge_first(pixels, rule, dpi)
-    white = window.min(axis=2) >= WHITE_MIN
+    white = darkest_channel(window) >= WHITE_MIN
     band, pad = _band_rows(backing_mask(window, SHADOW_TOLERANCE), white, dpi)
     found = _run(band, pad, white, rule, dpi)
     if found is None:

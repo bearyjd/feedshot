@@ -25,7 +25,8 @@ ColumnLayout {
             Qt.callLater(() => languageToggle.forceActiveFocus());
     }
     Layout.fillWidth: true
-    Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+    // At least the row of buttons: it cannot shrink and would stick out of the form.
+    Layout.preferredWidth: Math.max(Kirigami.Units.gridUnit * 16, languageButtons.implicitWidth)
     Layout.minimumWidth: 0
     spacing: Kirigami.Units.smallSpacing
 
@@ -145,6 +146,7 @@ ColumnLayout {
     }
 
     RowLayout {
+        id: languageButtons
         Layout.fillWidth: true
 
         QQC2.Button {

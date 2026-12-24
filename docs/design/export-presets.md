@@ -33,8 +33,10 @@ refused at the API level too.
 
 Black and white pages stay CCITT G4 at native DPI under every preset and are never resampled.
 200 DPI keeps OCR usable. Presets are write-time only: `review.json` (format version 6) is
-byte-identical with and without one. Analysis encodes with no preset, so a preset makes the
-write re-read the raw pages (`on_page` fires); slower, but correct (`EncodedPage.preset`).
+byte-identical with and without one. Analysis encodes with the preset of its settings, and the
+write uses those bytes. It re-reads the raw pages (`on_page` fires) only when the draft was
+analysed with a different preset (`EncodedPage.preset`) or reopened from the sidecar, which
+holds no encoded bytes.
 
 ## Decisions
 
