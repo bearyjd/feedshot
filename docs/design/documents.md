@@ -313,8 +313,16 @@ What the first pull request settled where the specification left room.
     184 right at the cut);
   - specks under 0.5 mm within 50 of the backing colour in the strip are dust, of any hue: 0.4 mm
     dots on a slip are cut with it;
-  - a dark streak keeps the strip: ink darkens, so only a lighter line is forgiven (a neutral
-    grey of 150 and of 100 are tested). A light vertical line up to 0.3 mm wide down the whole
+  - a dark streak keeps the strip (a neutral grey of 150 and of 100 are tested), but for two
+    things measured on a real stack of 23 sheets scanned with dirt on the glass. The dirt draws a
+    grey line down the page and on through the band: a line at most 0.7 mm wide over 75% of the
+    band's rows, within 70 of the backing colour, darker than it and of its hue, is the scanner's
+    (real: 0.5 mm, 85%, 60; that line kept the band of 14 of 23 fronts). So is a narrow shade, at
+    most 1 mm wide, no wider than tall, within 30 of the backing. Such a line is noted for the page
+    (`glass_line` in its detail), and when three pages of one side have it the command line, the
+    review and the app say to clean the glass. The line itself is not taken out of the page: it
+    may cross letters. A printed line does not run on past the paper, so it is never taken for dirt;
+    dirt on a page without a band is not noticed. A light vertical line up to 0.3 mm wide down the whole
     band is taken for the scanner's; with its blurred edge it may be a little wider (a line
     painted 4 pixels wide at 200 dpi, 5 at 300 and 9 at 600 is still one), and a light line of
     0.7 mm or more (a paper-coloured strip 1 mm wide is tested) keeps the strip. So does a streak
@@ -357,6 +365,21 @@ What the first pull request settled where the specification left room.
   cannot be told from content), a punch hole with no mirror on the other side (below) or a scanner streak keeps the page; the cost of that
   caution is a few blank backs kept. The one thing the rule lets go is a faint straight thin line with
   nothing beside it (next point), so a lone faint straight stroke can be lost.
+- **Ink and holes from other sheets** (`documents/ghosts.py`). Backs of a stored stack were kept
+  for toner that had rubbed off the facing sheet, and for staple holes that the feeder had moved
+  over 2 mm. After the flags are settled, a kept back with few marks or with a `set_off` or
+  `hole_like` flag is read again beside the sheets next to it, and is blank when every mark is
+  explained. Rubbed-off ink: at one offset of at most 2.5 mm the mirrored print of the facing front
+  covers 85% of all the ink on the back down to 20 levels under the paper, 95% of the ink of the
+  marks and 85% of each mark, and the ink is in 5 pieces or more over at least 50 mm of the page's
+  height. A hole: two or more that the own front shows, all off by one shift of at most 4 mm, or one
+  that a neighbouring back has within 2 mm of the same spot and that its own front shows. Measured
+  on one real stack: 5 of 6 such backs are left out (the sixth, stretched against its neighbour,
+  stays with its flag); none of 110 pairings with a wrong front matched, and none of 140 notes
+  drawn on blank backs. Of 800 short notes drawn on backs with rubbed-off ink one was lost: a lone
+  "7" that lay on print. That is the limit of the rule, with the empty back of ruled paper or of a
+  form printed alike on both sides. The page can be brought back in the review, and the raw pages
+  are kept when a page was dropped.
 - **Fold creases.** The blank back of a letter folded in thirds was kept: its two rows of creases
   are marks. The blank rule (not trimming: `find_marks` has a flag, `ignore_faint_lines`, that
   only `is_blank` sets) ignores faint fold creases, the marks that are faint lines. A line is

@@ -59,7 +59,7 @@ class _Streak:
     backing: np.ndarray
 
 
-def _rule_is_off(dpi: int) -> bool:
+def rule_is_off(dpi: int) -> bool:
     """Two pixels are wider than ``STREAK_MAX_MM`` below 170 dpi (at 200 dpi: 0.25 mm)."""
     return STREAK_MIN_WIDTH_PX * MM_PER_INCH / dpi > STREAK_MAX_MM
 
@@ -116,7 +116,7 @@ def _find(smooth: np.ndarray, dpi: int) -> _Streak | None:
     """The streak in ``smooth``, the blurred colour strip of a band cut, or None: the rule is off
     at this resolution, there is no room for backing on both sides, or no column is a streak."""
     offset = _offset_px(dpi)
-    if _rule_is_off(dpi) or smooth.shape[1] <= 2 * offset:
+    if rule_is_off(dpi) or smooth.shape[1] <= 2 * offset:
         return None
     backing = backing_mask(smooth)
     candidates, beside = _candidates(smooth, backing, offset)

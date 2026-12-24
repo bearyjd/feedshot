@@ -73,11 +73,10 @@ def decode(data: Any) -> StoredReview:
 
 
 def test_a_draft_without_cleanup_is_written_as_main_wrote_it() -> None:
-    assert encode_review(plain(), None, ANALYSIS_VERSION) == MAIN_BYTES
+    assert encode_review(plain(), None, 3) == MAIN_BYTES
 
 
-def test_the_analysis_version_stays_3() -> None:
-    assert ANALYSIS_VERSION == 3
+def test_the_crop_version_is_its_own() -> None:
     assert CROP_VERSION == 4  # the crop made it 4; cleanup alone is still written as 3
 
 

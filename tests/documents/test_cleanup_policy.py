@@ -173,5 +173,6 @@ def test_the_analysis_judges_the_raw_pixels(
     assert seen["classify"] == [raw]
 
 
-def test_the_analysis_version_is_unchanged() -> None:
-    assert ANALYSIS_VERSION == 3
+def test_the_analysis_version_is_the_one_of_the_blank_rule_with_neighbours() -> None:
+    """4 since a back is compared with the sheets next to it; cleanup did not change it."""
+    assert ANALYSIS_VERSION == 4

@@ -3,8 +3,8 @@ the scanner's backing? A cut is cancelled when the strip holds a cluster of ink 
 neither (the rules, and what the trim does about it, are in ``trim``).
 
 The check runs on a blurred copy (3x3), so that noise makes no clusters of its own and a dot of
-two or three pixels grows into one. A band cut's strip (``pad=True``, its first row next to the
-cut) is judged with the scanner's pad exempt pixel by pixel. Backing is within
+two or three pixels grows into one. A band cut's strip (``band_report``, its first row next to
+the cut) is judged with the scanner's pad exempt pixel by pixel. Backing is within
 ``BACKGROUND_PRIOR_TOLERANCE`` of the measured colour and joined to a side of the strip by backing
 alone, in a band strip also to its first row, the band: the pad joins nothing, so a separate
 island of the backing's colour is not the band. The band darkens towards the paper, so shadow tone
@@ -17,11 +17,23 @@ neutral grey passes it). A cluster shorter than ``DUST_MM`` whose pixels are all
 ``DUST_TOLERANCE`` of the backing colour, whatever the hue, is dust. A light vertical line up to
 0.3 mm wide down the band, the scanner's own streak (see ``streak``: lighter in every channel and
 of the backing's tint), is backing too and joins the parts of the band it splits, and a mark that
-crosses it stays whole; a dark streak is not, and keeps the strip. A blank slip of the backing's
-colour that touches a streak goes with the band, one with anything on it does not.
+crosses it stays whole. A blank slip of the backing's colour that touches a streak goes with the
+band, one with anything on it does not.
+
+Two dark things in a band strip are the scanner's too (``_scanner_marks``). Dirt on the glass
+draws a grey line down the page and on through the band: a cluster at most ``LINE_MAX_MM`` wide
+over ``LINE_SHARE`` of the band's rows (the rows of forgiven shadow next to the cut included),
+every pixel within ``LINE_TOLERANCE`` of the backing and its mean hue the backing's. And the
+backing is a little darker in places: a cluster at most ``SHADE_MAX_MM`` wide and no wider than
+tall, every pixel within ``SHADE_TOLERANCE`` of the backing. Both lie in the band at the bottom of
+the page, not in the white tail, and are darker than the backing in every channel by
+``DARKER_MIN`` on average (a light line is a streak or content). Any other dark streak keeps the
+strip: ink is darker than that, and a grey pencil is not blue. Below the resolution where the
+streak rule is off (170 dpi) so is this one.
 """
 
 import math
+from dataclasses import dataclass
 
 import cv2
 import numpy as np
@@ -33,10 +45,10 @@ from fastfoto_linux.documents.band import (
     backing_distance,
     backing_mask,
 )
-from fastfoto_linux.documents.streak import with_streak
+from fastfoto_linux.documents.streak import rule_is_off, with_streak
 from fastfoto_linux.documents.units import MM_PER_INCH, mm_to_px
 from fastfoto_linux.imaging import RGB_NDIM, darkest_channel
-from fastfoto_linux.pipeline.crop import BACKGROUND_PRIOR_TOLERANCE
+from fastfoto_linux.pipeline.crop import BACKGROUND_PRIOR_RGB, BACKGROUND_PRIOR_TOLERANCE
 
 INK_DEVIATION = 12  # levels darker than the tail's white: 4x its noise, far under any pencil
 INK_CLUSTER_MM = 0.3  # the longer side of a cluster that counts (dust is smaller)
@@ -46,6 +58,14 @@ SHADOW_STRIP_MM = 1.5  # the shadow's specks are forgiven in this much of the st
 SHADOW_CLUSTER_MM = 2.0  # a cluster of shadow tone is a speck only when it is shorter than this
 DUST_MM = 0.5  # a pale cluster shorter than this, anywhere in the strip, is dust
 DUST_TOLERANCE = 50  # and pale means this near the backing colour (RGB, any hue)
+LINE_MAX_MM = 0.7  # a line from dirt on the glass is no wider (real: 0.25 to 0.5 with its blur)
+LINE_SHARE = 0.75  # ... and runs down this much of the band's rows (real: 0.85 or more)
+LINE_OVERRUN_MM = 0.5  # ... and ends where the band does, give or take the blur
+SHADE_MAX_MM = 1.0  # a narrow place where the backing is a little darker (real: 0.9 at most)
+DARKER_MIN = 6  # levels darker than the backing, in every channel, on average (real: 10 or more)
+LINE_TOLERANCE = 70  # every pixel of the line is this near the backing colour (real: 60; ink: 100+)
+SHADE_TOLERANCE = 30  # ... which is this near the backing colour (a pixel is backing within 20)
+SCANNER_TINT_MIN = 4  # blue minus red of either is at least this (backing: 17; grey ink: 0)
 SHADOW_BLUE_MAX = 24  # shadow is forgiven if its blue minus red is at most this (ink: 30+)
 
 
@@ -182,24 +202,89 @@ def _shadow_backing(
     return _in_shadow_hue(specks, smooth)
 
 
-def holds_content(strip: np.ndarray, white: float, dpi: int, *, pad: bool = False) -> bool:
-    """Does ``strip``, which a trim would remove, hold an ink-sized cluster that is neither
-    blank white (less than ``INK_DEVIATION`` darker than ``white``) nor backing?
+@dataclass(frozen=True)
+class StripReport:
+    """What the last check found in a strip: whether it holds ``content``, and whether a line
+    from dirt on the scanner's glass runs down it (``glass_line``)."""
 
-    With ``pad`` (a colour strip of the band cut, its first row next to the cut) the pad's pixels
-    are exempt one by one, the backing may join a side through them, and the band's shadow and
-    dust are forgiven, as described above.
-    """
+    content: bool
+    glass_line: bool = False
+
+
+def _scanner_marks(
+    unexplained: np.ndarray, smooth: np.ndarray, band_rows: int, dpi: int
+) -> tuple[np.ndarray, bool]:
+    """The clusters of ``unexplained`` in a band strip that are the scanner's own dark marks (a
+    line from dirt on the glass, a narrow shade), and whether there is such a line.
+    ``band_rows`` of the strip's rows, the first, are the band."""
+    if rule_is_off(dpi):
+        return np.zeros(unexplained.shape, dtype=bool), False
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+        unexplained.astype(np.uint8), connectivity=8
+    )
+    ids = labels[unexplained]
+    size = np.maximum(np.bincount(ids, minlength=count), 1)
+    furthest = np.zeros(count, dtype=np.float32)
+    np.maximum.at(furthest, ids, backing_distance(smooth)[unexplained])
+    tones = np.stack(
+        [np.bincount(ids, smooth[..., c][unexplained], minlength=count) / size for c in range(3)],
+        axis=1,
+    )
+    hue = tones[:, 2] - tones[:, 0]
+    darker = (tones <= np.asarray(BACKGROUND_PRIOR_RGB) - DARKER_MIN).all(axis=1)
+    width, top = stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_TOP]
+    own = darker & (hue >= SCANNER_TINT_MIN) & (hue <= SHADOW_BLUE_MAX)
+    own &= top + stats[:, cv2.CC_STAT_HEIGHT] <= band_rows + mm_to_px(LINE_OVERRUN_MM, dpi)
+    # the shadow rule may have taken the line's first rows: they count as the line's
+    top = np.where(top <= mm_to_px(SHADOW_STRIP_MM, dpi), 0, top)
+    reach = stats[:, cv2.CC_STAT_TOP] + stats[:, cv2.CC_STAT_HEIGHT] - top
+    line = (
+        own
+        & (width <= _size_px(LINE_MAX_MM, dpi))
+        & (reach >= LINE_SHARE * band_rows)
+        & (furthest <= LINE_TOLERANCE)
+    )
+    shade = (
+        own
+        & (width <= np.minimum(stats[:, cv2.CC_STAT_HEIGHT], _size_px(SHADE_MAX_MM, dpi)))
+        & (furthest <= SHADE_TOLERANCE)
+    )
+    line[0] = shade[0] = False  # label 0 is the background
+    return (line | shade)[labels], bool(line.any())
+
+
+def band_report(strip: np.ndarray, white: float, dpi: int, band_rows: int) -> StripReport:
+    """The last check on the colour strip of a band cut: its first row is next to the cut, its
+    first ``band_rows`` rows are the band and its pad, the rest is the white tail's (0: a
+    band at the top of the page, where nothing dark is the scanner's).
+
+    The pad's pixels are exempt one by one, the backing may join a side through them, and the
+    band's shadow and dust and the scanner's own dark marks are forgiven, as described above."""
+    smooth, marked = _blurred_marks(strip, white)
+    if not marked.any():
+        return StripReport(False)
+    exempt = pad_pixels(strip)
+    backing = backing_pixels(smooth, band=True, dpi=dpi)
+    backing = backing | _shadow_backing(smooth, exempt, backing, dpi)
+    unexplained = marked & ~backing & ~blended(~marked, backing) & ~exempt
+    unexplained &= ~_dust(unexplained, smooth, dpi)
+    scanner, line = _scanner_marks(unexplained, smooth, band_rows, dpi)
+    return StripReport(bool(ink_clusters(unexplained & ~scanner, dpi).size), line)
+
+
+def _blurred_marks(strip: np.ndarray, white: float) -> tuple[np.ndarray, np.ndarray]:
+    """``strip`` blurred, and its pixels that are not blank white."""
     smooth = cv2.boxFilter(strip, cv2.CV_32F, (GUARD_BLUR_PX, GUARD_BLUR_PX))
-    marked = darkest_channel(smooth) <= white - INK_DEVIATION
+    return smooth, darkest_channel(smooth) <= white - INK_DEVIATION
+
+
+def holds_content(strip: np.ndarray, white: float, dpi: int) -> bool:
+    """Does ``strip``, which a trim would remove, hold an ink-sized cluster that is neither
+    blank white (less than ``INK_DEVIATION`` darker than ``white``) nor backing? The strip of a
+    band cut has its own check (``band_report``)."""
+    smooth, marked = _blurred_marks(strip, white)
     if not marked.any():
         return False
-    exempt = pad_pixels(strip) if pad else None
-    backing = backing_pixels(smooth, band=pad, dpi=dpi)
-    if exempt is not None:
-        backing = backing | _shadow_backing(smooth, exempt, backing, dpi)
+    backing = backing_pixels(smooth, dpi=dpi)
     unexplained = marked & ~backing & ~blended(~marked, backing)
-    if exempt is not None:
-        unexplained &= ~exempt
-        unexplained &= ~_dust(unexplained, smooth, dpi)
     return bool(ink_clusters(unexplained, dpi).size)

@@ -45,12 +45,12 @@ def test_the_versions_are_spelled_out() -> None:
 
 
 def test_a_draft_without_a_crop_is_written_exactly_as_main_wrote_it() -> None:
-    assert encode_review(plain(), None, ANALYSIS_VERSION) == MAIN_BYTES
+    assert encode_review(plain(), None, 3) == MAIN_BYTES
 
 
 def test_a_cleared_crop_leaves_no_trace() -> None:
     draft = set_crop(set_crop(plain(), 2, CROP), 2, None)
-    assert encode_review(draft, None, ANALYSIS_VERSION) == MAIN_BYTES
+    assert encode_review(draft, None, 3) == MAIN_BYTES
 
 
 def test_cleanup_without_a_crop_is_still_version_3_and_has_no_crop_key() -> None:

@@ -112,10 +112,12 @@ def test_a_duplex_document_is_loaded_and_encoded_a_sheet_at_a_time(
     monkeypatch.setattr(analyse, "encode_page", encode)
     scenes = [text(sheet(DPI, seed=n)[0]) for n in range(4)]
     run(tmp_path, out, scenes)
-    assert events == ["load", "load", "encode", "encode"] * 2
+    assert events[:8] == ["load", "load", "encode", "encode"] * 2
+    # then each back, which has few marks here, is read beside its neighbours, each page once
+    assert events[8:] == ["load"] * 4
 
 
-def test_at_most_two_pages_are_in_memory_at_once(
+def test_at_most_two_pages_are_in_memory_at_once_and_then_three_sheets(
     tmp_path: Path, out: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     alive: list[weakref.ref] = []
@@ -130,7 +132,8 @@ def test_at_most_two_pages_are_in_memory_at_once(
 
     monkeypatch.setattr(analyse, "load_page", load)
     run(tmp_path, out, [text(sheet(DPI, seed=n)[0]) for n in range(6)])
-    assert seen_alive == [0, 1, 0, 1, 0, 1]
+    assert seen_alive[:6] == [0, 1, 0, 1, 0, 1]
+    assert max(seen_alive[6:]) < 6  # the pages of three sheets, with the one that is loaded
 
 
 def test_progress_is_reported_for_each_page_just_before_it_is_encoded(

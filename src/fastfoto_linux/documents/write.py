@@ -24,7 +24,13 @@ from fastfoto_linux.documents.auto_colour import (
     resolve_colour,
 )
 from fastfoto_linux.documents.cleanup import page_cleanup
-from fastfoto_linux.documents.draft import DocumentDraft, OutputPart, PageAnalysis, PageEdit
+from fastfoto_linux.documents.draft import (
+    DocumentDraft,
+    OutputPart,
+    PageAnalysis,
+    PageEdit,
+    glass_line_pages,
+)
 from fastfoto_linux.documents.draft_edit import parts
 from fastfoto_linux.documents.encode import (
     EncodedPage,
@@ -78,14 +84,16 @@ _OCR_SEVERITY = (
 @dataclass(frozen=True)
 class DocumentResult:
     """What a run made: one ``PartResult`` per PDF. ``dropped`` are the 1-based numbers of the
-    pages left out as blank, ``removed`` those the reviewer left out. ``pdf``, ``pages_in_pdf``,
-    ``ocr`` and ``ok`` are the first PDF, the pages in all of them, the worst OCR outcome and
-    "no part's OCR failed"."""
+    pages left out as blank, ``removed`` those the reviewer left out, ``glass_lines`` those
+    with a line from dirt on the scanner's glass (see ``draft.glass_line_pages``). ``pdf``,
+    ``pages_in_pdf``, ``ocr`` and ``ok`` are the first PDF, the pages in all of them, the worst
+    OCR outcome and "no part's OCR failed"."""
 
     pages_read: int
     dropped: tuple[int, ...]
     parts: tuple[PartResult, ...]
     removed: tuple[int, ...] = ()
+    glass_lines: tuple[int, ...] = ()
 
     @property
     def pdf(self) -> Path:
@@ -282,4 +290,6 @@ def write_document(  # noqa: PLR0913 - the hooks are the interface
         PartResult(path, name, pages, replace(outcome, pdf=None))
         for path, (name, _, pages, outcome) in zip(published, made, strict=True)
     )
-    return DocumentResult(len(draft.pages), draft.dropped, results, draft.removed)
+    return DocumentResult(
+        len(draft.pages), draft.dropped, results, draft.removed, glass_line_pages(draft)
+    )

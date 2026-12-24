@@ -61,7 +61,7 @@ def print_document_summary(
     pages_label: str = PAGES_READ,
     raw_line: str = RAW_UNTOUCHED,
 ) -> None:
-    """Counts and the file or files on stdout; an OCR problem on stderr."""
+    """Counts and the file or files on stdout; an OCR problem and a dirty glass on stderr."""
     dropped = f" ({_pages(result.dropped)})" if result.dropped else ""
     print(f"{pages_label}: {result.pages_read}")
     print(f"blank pages dropped: {len(result.dropped)}{dropped}")
@@ -74,6 +74,12 @@ def print_document_summary(
         count = f" ({page_count(part.pages)})" if several else ""
         print(f"file written: {part.pdf}{count}")
     print(raw_line)
+    if result.glass_lines:
+        print(
+            "warning: a line runs down the page and past the end of the paper "
+            f"({_pages(result.glass_lines)}): clean the scanner's glass and scan again",
+            file=sys.stderr,
+        )
     if not result.ok:
         print(
             f"warning: searchable text could not be added ({result.ocr.detail}); "

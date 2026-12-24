@@ -203,7 +203,7 @@ def test_a_streak_has_backing_within_the_width_on_both_sides(columns: int, is_st
 @pytest.mark.parametrize(
     ("dpi", "is_streak"), [(100, False), (150, False), (169, False), (170, True), (200, True)]
 )
-def test_the_rule_is_off_where_two_pixels_are_wider_than_the_streak(
+def test_therule_is_off_where_two_pixels_are_wider_than_the_streak(
     dpi: int, is_streak: bool
 ) -> None:
     """A streak is a pixel or two wide: 2 pixels are 0.3 mm at 169.3 dpi, and below 170 dpi a
@@ -300,7 +300,7 @@ def test_a_strip_without_a_streak_has_nothing_crossed() -> None:
 
 
 @pytest.mark.parametrize("dpi", [100, 150])
-def test_nothing_is_crossed_where_the_rule_is_off(dpi: int) -> None:
+def test_nothing_is_crossed_where_therule_is_off(dpi: int) -> None:
     assert not crossed_pixels(crossed_strip(), dpi).any()
 
 

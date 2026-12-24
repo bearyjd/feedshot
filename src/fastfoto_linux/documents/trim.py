@@ -72,7 +72,13 @@ import cv2
 import numpy as np
 
 from fastfoto_linux.documents.band import BOTTOM_EDGE, TOP_EDGE, EdgeRule, backing_mask, band_cut
-from fastfoto_linux.documents.guard import INK_DEVIATION, holds_content, ink_clusters
+from fastfoto_linux.documents.guard import (
+    INK_DEVIATION,
+    StripReport,
+    band_report,
+    holds_content,
+    ink_clusters,
+)
 from fastfoto_linux.documents.loader import MIN_PAGE_MM, WHITE, LoadedPage
 from fastfoto_linux.documents.marks import find_marks
 from fastfoto_linux.documents.modes import ColourMode
@@ -113,6 +119,7 @@ class Trimmed:
     bottom: int
     top: int = 0
     band_bottom: bool = False  # the bottom cut ended at the paper's edge, in the backing band
+    glass_line: bool = False  # a line from dirt on the scanner's glass runs on past the paper
 
     @property
     def tail_rows(self) -> int:
@@ -251,10 +258,10 @@ def _bottom_cut(page: LoadedPage) -> int:
     return cut
 
 
-def _band_cut(page: LoadedPage, rule: EdgeRule, other: int = 0) -> int:
+def _band_cut(page: LoadedPage, rule: EdgeRule, other: int = 0) -> tuple[int, bool]:
     """Rows to cut at the edge ``rule`` is for when the scanner's backing band lies there (at the
     bottom with the white tail below it); 0 when there is none or the cut is not safe, which
-    leaves the tail rule to decide.
+    leaves the tail rule to decide. With it, whether a line from dirt on the glass is in the band.
 
     The band is looked for above the white tail. Not safe: ``other`` rows are cut at the opposite
     edge and 30 mm of page must stay; the last check finds something but pad (white, and where it
@@ -263,19 +270,20 @@ def _band_cut(page: LoadedPage, rule: EdgeRule, other: int = 0) -> int:
     finds ink in the rest of the white tail, which goes with the band.
     """
     if page.kind is not ColourMode.COLOUR:
-        return 0
+        return 0, False
     height = page.pixels.shape[0]
     tail = _tail_start(page.pixels, page.dpi) if rule.bottom else None
     body = height if tail is None else tail
     cut = band_cut(page.pixels[:body], page.dpi, rule)
     if cut is None or body - cut - other < mm_to_px(MIN_PAPER_MM, page.dpi):
-        return 0
+        return 0, False
     below = body if tail is None else body + mm_to_px(TAIL_KEEP_MM, page.dpi)
     strip = page.pixels[body - cut : below] if rule.bottom else page.pixels[:cut][::-1]
     white = _tail_white(page.pixels, page.dpi)
-    if holds_content(strip, white, page.dpi, pad=True):
-        return 0
-    return 0 if tail is not None and _lowest_ink(page, below) is not None else height - body + cut
+    report: StripReport = band_report(strip, white, page.dpi, cut if rule.bottom else 0)
+    if report.content or (tail is not None and _lowest_ink(page, below) is not None):
+        return 0, report.glass_line
+    return height - body + cut, report.glass_line
 
 
 def _trimmed(page: LoadedPage) -> Trimmed:
@@ -285,11 +293,11 @@ def _trimmed(page: LoadedPage) -> Trimmed:
         left, right = _side_cuts(page.pixels if tail is None else page.pixels[:tail], page.dpi)
         left, right = _vetted_sides(page, left, right)
     sides = replace(page, pixels=page.pixels[:, left : page.pixels.shape[1] - right])
-    band = _band_cut(sides, BOTTOM_EDGE)
+    band, line = _band_cut(sides, BOTTOM_EDGE)
     bottom = band or _bottom_cut(sides)
-    top = _band_cut(sides, TOP_EDGE, other=bottom)
+    top, _ = _band_cut(sides, TOP_EDGE, other=bottom)
     kept = sides.pixels[top : sides.pixels.shape[0] - bottom]
-    return Trimmed(replace(page, pixels=kept), left, right, bottom, top, bool(band))
+    return Trimmed(replace(page, pixels=kept), left, right, bottom, top, bool(band), line)
 
 
 def trim_page(page: LoadedPage) -> Trimmed:

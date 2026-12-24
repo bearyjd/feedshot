@@ -10,12 +10,13 @@ Entry: `build.py:build_document(pages, settings, ...)` = `write_document(analyse
 
 Stages inside analyse (per sheet, duplex pair together) and write:
 1. Load: `loader.py:load_page` -> `LoadedPage` (`inspect_page`, `require_size`); PNG only
-2. Trim: `trim.py:trim_page` -> `Trimmed`; backing band `band.py:band_cut`/`EdgeRule`/`backing_mask`; safety check `guard.py:holds_content`; scanner streak `streak.py:streak_pixels`/`with_streak`
+2. Trim: `trim.py:trim_page` -> `Trimmed`; backing band `band.py:band_cut`/`EdgeRule`/`backing_mask`; safety check `guard.py:holds_content`/`band_report` (also finds a line from dirt on the glass: `Trimmed.glass_line`); scanner streak `streak.py:streak_pixels`/`with_streak`
 3. Blank: `blank.py:is_blank_beside` (thin wrapper) -> `assess.py:blank_verdict` (`BlankVerdict`, the only blank decision); skipped when `keep_blank`
    - marks `marks.py:find_marks` -> `Mark` (`imaging.py:darkest_channel`, `BLANK_MARGIN_MM`); holes `holes.py:hole_report`
 4. Flags (explain, never drop/keep): `assess.py:assess_page` -> `PageAssessment`; `draft.py:Flag`, `BoxN` (mark box), `PageAnalysis.flags/ink/describe()`
    - `bleed.py`: `show_through`, `set_off`, `frame_boxes`; `inkmap.py`: `ink_map` (20 dpi `InkMap`), `hit_rates`, `lies_on`
    - `neighbours.py:with_neighbour_flags`: SET_OFF from neighbouring sheets, once all sheets are analysed
+   - `ghosts.py:without_ghosts`: then drops a back whose every mark is ink rubbed off a neighbouring sheet or a hole of the stack
 5. Encode: `encode.py:encode_page` -> `EncodedPage` (JPEG colour/grey, CCITT G4 bilevel via `bilevel.py:binarise`); modes `modes.py:ColourMode`/`output_mode`
 6. Assemble (write): `pdf.py:assemble_pdf` (img2pdf, no re-encode)
 7. OCR (write): `ocr.py:run_ocr` -> `OcrOutcome` (`OcrMode`, `OcrStatus`, `validate_langs`); failure falls back to plain PDF
