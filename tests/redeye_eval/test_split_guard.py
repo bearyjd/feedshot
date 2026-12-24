@@ -100,6 +100,13 @@ def test_the_pixel_digest_ignores_png_compression() -> None:
     assert pixel_digest(arr) != pixel_digest(arr[:-1])
 
 
+def test_the_pixel_digest_is_the_shape_then_the_row_major_bytes() -> None:
+    arr = np.random.default_rng(3).integers(0, 256, (13, 9, 3), dtype=np.uint8)
+    for img in (arr, arr[1:, 2:], arr[::2, ::-1], np.asfortranarray(arr), arr[:1, :1], arr[:0]):
+        expected = hashlib.sha256(str(img.shape).encode() + img.tobytes()).hexdigest()
+        assert pixel_digest(img) == expected
+
+
 def _two_splits(tmp_path, held: SynthItem, tune: SynthItem, **kw):
     path = write_corpus(
         tmp_path / "c", [held, tune], splits={held.id: "heldout", tune.id: "tuning"}, **kw
