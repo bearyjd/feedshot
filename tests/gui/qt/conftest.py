@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from tests.gui.qt import unavailable
+from tests.gui.qt.platform_noise import PlatformNoise
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
@@ -43,21 +44,17 @@ def kirigami(qapp: Any) -> None:
         unavailable("Kirigami (kf6-kirigami) is not installed")
 
 
-# Logged once by Kirigami's icon fallback when no Plasma platform theme is loaded (a container,
-# or another desktop); it says nothing about this app's QML.
-KNOWN_PLATFORM_NOISE = ('Icon theme "breeze-internal" not found.',)
-
-
 @pytest.fixture
 def messages(qapp: Any) -> Iterator[list[str]]:
     """Every Qt warning or error printed while the test runs (QML warnings included)."""
     from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 
     seen: list[str] = []
+    noise = PlatformNoise()
 
     def handler(kind: QtMsgType, context: Any, text: str) -> None:
         loud = kind in (QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg)
-        if loud and text not in KNOWN_PLATFORM_NOISE:
+        if loud and not noise.hides(text):
             seen.append(text)
 
     previous = qInstallMessageHandler(handler)

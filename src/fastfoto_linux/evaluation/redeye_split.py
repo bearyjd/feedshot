@@ -42,7 +42,7 @@ def check_declared_splits(manifest: Manifest) -> None:
 def pixel_digest(img: np.ndarray) -> str:
     """SHA-256 of the decoded RGB bytes plus the shape."""
     digest = hashlib.sha256(str(img.shape).encode())
-    digest.update(np.ascontiguousarray(img).tobytes())
+    digest.update(np.ascontiguousarray(img))
     return digest.hexdigest()
 
 
