@@ -6,36 +6,13 @@ ColumnLayout {
     id: root
     required property var editor
 
-    component BalanceControl: ColumnLayout {
-        id: control
-        required property var editor
+    component BalanceControl: PhotoSlider {
         required property string field
-        required property string label
-        readonly property string controlName: "photoWhiteBalance" + field.charAt(0).toUpperCase() + field.slice(1)
-        Layout.fillWidth: true
-        spacing: 0
-
-        QQC2.Label {
-            objectName: control.controlName + "Label"
-            text: control.label
-            textFormat: Text.PlainText
-        }
-        QQC2.Slider {
-            objectName: control.controlName
-            Layout.fillWidth: true
-            from: -100
-            to: 100
-            stepSize: 1
-            snapMode: QQC2.Slider.SnapAlways
-            value: control.editor.color.whiteBalance[control.field]
-            enabled: control.editor.canEdit
-            Accessible.name: control.label
-            onPressedChanged: {
-                if (pressed) control.editor.beginGesture();
-                else control.editor.endGesture();
-            }
-            onMoved: control.editor.color.setWhiteBalance(control.field, Math.round(value))
-        }
+        controlName: "photoWhiteBalance" + field.charAt(0).toUpperCase() + field.slice(1)
+        from: -100
+        to: 100
+        value: editor.color.whiteBalance[field]
+        onMoved: value => editor.color.setWhiteBalance(field, value)
     }
 
     QQC2.Label {

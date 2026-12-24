@@ -98,25 +98,13 @@ ColumnLayout {
                 width: languageList.width
                 spacing: 0
 
-                QQC2.CheckBox {
-                    id: languageBox
+                FormCheckBox {
                     objectName: "docLanguageBox_" + modelData.code
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
                     text: modelData.name + " (" + modelData.code + ")"
                     checked: modelData.selected
                     enabled: picker.editable
                     Accessible.name: text + ". " + modelData.status
                     onClicked: bridge.documents.languages.setSelected(modelData.code, checked)
-
-                    contentItem: QQC2.Label {
-                        leftPadding: languageBox.indicator.width + languageBox.spacing
-                        text: languageBox.text
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WordWrap
-                        verticalAlignment: Text.AlignVCenter
-                        opacity: languageBox.enabled ? 1 : 0.5
-                    }
                 }
 
                 QQC2.Label {
@@ -202,16 +190,11 @@ ColumnLayout {
         }
     }
 
-    QQC2.Label {
+    ErrorLabel {
         objectName: "docLanguageMessage"
-        Layout.fillWidth: true
         Layout.preferredWidth: Kirigami.Units.gridUnit * 16
         Layout.minimumWidth: 0
         text: bridge.documents.languages.message
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        visible: text !== ""
-        color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
     }
 
     QQC2.Label {

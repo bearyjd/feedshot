@@ -49,6 +49,7 @@ class ReviewView(QObject):
         self._deskew = ReviewDeskewView(self)
         self.changed.connect(self._deskew.changed)
         self._last_draft = None
+        self._refreshes = 0  # how many have finished
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(AUTOSAVE_MS)
@@ -69,6 +70,7 @@ class ReviewView(QObject):
             if self._side.dirty:
                 self._timer.start()
         self.changed.emit()
+        self._refreshes += 1
 
     def _known_cleanup(self) -> dict[int, CleanupStatus]:
         """The previewed page's cleanup result, while the page's level is still the rendered one."""
@@ -252,7 +254,15 @@ class ReviewView(QObject):
         self._controller.set_banner(Banner("error", text))
         self._controller.notify()
 
-    def _call(self, action: Callable[..., Any], *args: object) -> Any:
+    def _call(self, action: Callable[..., Any], *args: object, notifies_last: bool = False) -> Any:
+        """Run ``action``, show its error if it fails, and refresh the page.
+
+        ``notifies_last`` is for an action whose last step notifies the controller, as
+        ``ReviewSide.edit`` does: that already refreshed the page, so it is not done again. Only
+        exactly one refresh counts as that. With none the page is out of date; with more, one may
+        have run inside another (the window can change the focus while rows move) and left it so.
+        """
+        before = self._refreshes
         try:
             answer = action(*args)
         except OSError as error:
@@ -264,8 +274,12 @@ class ReviewView(QObject):
             logger.warning("document review action failed: %s", error)
             self._show_error(str(error))
             answer = None
-        self.refresh()
+        if not notifies_last or self._refreshes != before + 1:
+            self.refresh()
         return answer
+
+    def _edit(self, operation: str, *args: object) -> Any:
+        return self._call(self._side.edit, operation, *args, notifies_last=True)
 
     @Slot()
     def enable(self) -> None:
@@ -273,11 +287,11 @@ class ReviewView(QObject):
 
     @Slot(int)
     def toggle(self, number: int) -> None:
-        self._call(self._side.edit, "toggle", number)
+        self._edit("toggle", number)
 
     @Slot(int, str)
     def setColour(self, number: int, value: str) -> None:
-        self._call(self._set_colour, number, value)
+        self._call(self._set_colour, number, value, notifies_last=True)
 
     def _set_colour(self, number: int, value: str) -> None:
         policy = ColourPolicy(value) if value else None
@@ -285,22 +299,22 @@ class ReviewView(QObject):
 
     @Slot(int, str)
     def setCleanup(self, number: int, value: str) -> None:
-        self._call(self._set_cleanup, number, value)
+        self._call(self._set_cleanup, number, value, notifies_last=True)
 
     def _set_cleanup(self, number: int, value: str) -> None:
         self._side.edit("set_cleanup", number, CleanupPolicy(value) if value else None)
 
     @Slot(str)
     def setDocumentCleanup(self, value: str) -> None:
-        self._call(self._side.edit, "set_document_cleanup", CleanupPolicy(value))
+        self._edit("set_document_cleanup", CleanupPolicy(value))
 
     @Slot(bool)
     def setDocumentDespeckle(self, value: bool) -> None:
-        self._call(self._side.edit, "set_document_despeckle", value)
+        self._edit("set_document_despeckle", value)
 
     @Slot(int, int)
     def rotate(self, number: int, turns: int) -> None:
-        self._call(self._side.edit, "rotate", number, turns)
+        self._edit("rotate", number, turns)
 
     @Slot(int, int, int, int, int, result=bool)
     def setCrop(self, number: int, left: int, top: int, right: int, bottom: int) -> bool:
@@ -335,23 +349,23 @@ class ReviewView(QObject):
 
     @Slot(int, int)
     def move(self, number: int, to: int) -> None:
-        self._call(self._side.edit, "move", number, to)
+        self._edit("move", number, to)
 
     @Slot(int)
     def toggleSplit(self, number: int) -> None:
-        self._call(self._side.edit, "toggle_split", number)
+        self._edit("toggle_split", number)
 
     @Slot(int, str, result=bool)
     def setPartName(self, number: int, name: str) -> bool:
-        return bool(self._call(self._side.edit, "name_part", number, name))
+        return bool(self._edit("name_part", number, name))
 
     @Slot(bool)
     def setFlaggedOnly(self, enabled: bool) -> None:
-        self._call(self._side.edit, "only_flagged", enabled)
+        self._edit("only_flagged", enabled)
 
     @Slot(int)
     def focus(self, number: int) -> None:
-        self._call(self._side.edit, "focused", number)
+        self._edit("focused", number)
 
     @Slot()
     def save(self) -> None:

@@ -184,3 +184,28 @@ def test_dragged_slider_still_follows_reset_adjustments_and_undo(
     settle()
     assert slider.property("value") == NEUTRAL[field]
     assert warnings == []
+
+
+@pytest.mark.parametrize(
+    "name", ["photoToneBrightness", "photoWhiteBalanceTint", "photoDetailSharpen"]
+)
+def test_a_slider_returns_to_the_draft_when_its_edit_was_not_taken(
+    name, make_bridge, open_window, out
+):
+    """The handle was moved but the draft did not change: the next refresh puts it back."""
+    bridge, view, _worker = open_editor(make_bridge, out, candidates=())
+    window, warnings = open_window(bridge)
+    window.setHeight(2400)
+    slider = child(ready_page(window), name)
+    bridge.controller.photo_edit.set_tone = lambda *_: None
+    bridge.controller.photo_edit.set_white_balance = lambda *_: None
+    bridge.controller.photo_edit.set_detail = lambda *_: None
+    point = slider.mapToScene(QPointF(slider.width() * 0.8, slider.height() / 2)).toPoint()
+    QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=point)
+    QTest.mouseMove(window, point + QPointF(5, 0).toPoint(), delay=20)
+    QTest.mouseRelease(window, Qt.MouseButton.LeftButton, pos=point + QPointF(5, 0).toPoint())
+    settle()
+    assert slider.property("value") > 0
+    view.refresh()
+    settle()
+    assert slider.property("value") == 0 and warnings == []

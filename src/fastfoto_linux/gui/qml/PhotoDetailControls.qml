@@ -7,36 +7,12 @@ ColumnLayout {
     id: root
     required property var editor
 
-    component DetailControl: ColumnLayout {
-        id: control
-        required property var editor
+    component DetailControl: PhotoSlider {
         required property string field
-        required property string controlName
-        required property string label
-        Layout.fillWidth: true
-        spacing: 0
-
-        QQC2.Label {
-            objectName: control.controlName + "Label"
-            text: control.label
-            textFormat: Text.PlainText
-        }
-        QQC2.Slider {
-            objectName: control.controlName
-            Layout.fillWidth: true
-            from: 0
-            to: 100
-            stepSize: 1
-            snapMode: QQC2.Slider.SnapAlways
-            value: control.editor.color.detail[control.field]
-            enabled: control.editor.canEdit
-            Accessible.name: control.label
-            onPressedChanged: {
-                if (pressed) control.editor.beginGesture();
-                else control.editor.endGesture();
-            }
-            onMoved: control.editor.color.setDetail(control.field, Math.round(value))
-        }
+        from: 0
+        to: 100
+        value: editor.color.detail[field]
+        onMoved: value => editor.color.setDetail(field, value)
     }
 
     Kirigami.Heading {

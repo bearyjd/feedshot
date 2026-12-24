@@ -48,14 +48,10 @@ QQC2.ScrollView {
             }
         }
 
-        QQC2.Label {
+        ErrorLabel {
             objectName: "folderError"
-            Layout.fillWidth: true
-            visible: bridge.form.output_folder !== "" && panel.error("output_folder") !== ""
+            visible: bridge.form.output_folder !== "" && text !== ""
             text: panel.error("output_folder")
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
 
         QQC2.TextField {
@@ -71,14 +67,9 @@ QQC2.ScrollView {
             onEditingFinished: bridge.checkDisk()
         }
 
-        QQC2.Label {
+        ErrorLabel {
             objectName: "albumError"
-            Layout.fillWidth: true
-            visible: panel.error("album") !== ""
             text: panel.error("album")
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
 
         QQC2.Label {
@@ -106,14 +97,9 @@ QQC2.ScrollView {
             onTextEdited: bridge.setField("date", text)
         }
 
-        QQC2.Label {
+        ErrorLabel {
             objectName: "dateError"
-            Layout.fillWidth: true
-            visible: panel.error("date") !== ""
             text: panel.error("date")
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
 
         QQC2.TextField {
@@ -242,67 +228,28 @@ QQC2.ScrollView {
             Kirigami.FormData.label: qsTr("Improve each photo")
         }
 
-        QQC2.CheckBox {
-            id: orientBoxControl
+        FormCheckBox {
             objectName: "orientBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Turn upright by faces")
             checked: bridge.form.orient
             enabled: panel.editable
-            Accessible.name: qsTr("Turn upright by faces")
             onToggled: bridge.setField("orient", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: orientBoxControl.indicator.width + orientBoxControl.spacing
-                text: orientBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: orientBoxControl.enabled ? 1 : 0.5
-            }
         }
 
-        QQC2.CheckBox {
-            id: restoreBoxControl
+        FormCheckBox {
             objectName: "restoreBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Restore faded colour")
             checked: bridge.form.restore
             enabled: panel.editable
-            Accessible.name: qsTr("Restore faded colour")
             onToggled: bridge.setField("restore", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: restoreBoxControl.indicator.width + restoreBoxControl.spacing
-                text: restoreBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: restoreBoxControl.enabled ? 1 : 0.5
-            }
         }
 
-        QQC2.CheckBox {
-            id: redeyeBoxControl
+        FormCheckBox {
             objectName: "redeyeBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Remove red eyes (experimental)")
             checked: bridge.form.redeye
             enabled: panel.editable
-            Accessible.name: qsTr("Remove red eyes (experimental)")
             onToggled: bridge.setField("redeye", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: redeyeBoxControl.indicator.width + redeyeBoxControl.spacing
-                text: redeyeBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: redeyeBoxControl.enabled ? 1 : 0.5
-            }
         }
 
         QQC2.Label {
@@ -317,25 +264,12 @@ QQC2.ScrollView {
             font: Kirigami.Theme.smallFont
         }
 
-        QQC2.CheckBox {
-            id: keepOriginalBoxControl
+        FormCheckBox {
             objectName: "keepOriginalBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Keep the plain original too")
             checked: bridge.form.keep_original
             enabled: panel.editable
-            Accessible.name: qsTr("Keep the plain original too")
             onToggled: bridge.setField("keep_original", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: keepOriginalBoxControl.indicator.width + keepOriginalBoxControl.spacing
-                text: keepOriginalBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: keepOriginalBoxControl.enabled ? 1 : 0.5
-            }
         }
         QQC2.Label {
             Layout.fillWidth: true

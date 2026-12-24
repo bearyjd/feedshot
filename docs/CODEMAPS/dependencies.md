@@ -1,11 +1,11 @@
-<!-- Generated: 2026-10-17 | Files scanned: 12 | Token estimate: ~700 -->
+<!-- Generated: 2026-12-23 | Files scanned: 12 | Token estimate: ~700 -->
 <!-- AUTO-GENERATED -->
 # Dependencies and packaging
 
 ## Python (pyproject.toml, uv.lock; Python >=3.13)
 - Runtime: `img2pdf`, `numpy`, `opencv-python-headless`, `pikepdf`, `pillow`
 - Extra `ocr`: `ocrmypdf`
-- Dev group: `pypdf`, `pytest`, `pytest-cov`, `pytest-timeout`, `pytest-xdist`, `pyyaml`, `ruff`
+- Dev group: `hypothesis`, `pypdf`, `pytest`, `pytest-cov`, `pytest-timeout`, `pytest-xdist`, `pyyaml`, `ruff`
 - Not dependencies: PySide6 and Kirigami (use the distribution's; PyPI wheel cannot load system Kirigami)
 - Scripts: `ffscan` = `fastfoto_linux.cli:main`; `feedshot` = `fastfoto_linux.gui.qt.app:main`
 - Build backend: hatchling; wheel ships `models/` (YuNet ONNX + licence) and the QML
@@ -26,4 +26,5 @@
 - `test` (py3.13, py3.14): `pytest -n auto --cov` (80%), gui plain modules 85%, wheel contents checks
 - `gui (fedora)`: Qt/QML tests with system PySide6 + Kirigami (`tools/ci/coveragerc-gui-qt`)
 - `flatpak`: build bundle, install, `tools/ci/flatpak-ocr-smoke.sh`
+- Not required: `docs` (strict site build, loads nothing from other hosts) and `translations (informational)`
 <!-- /AUTO-GENERATED -->

@@ -13,6 +13,8 @@ by you except that the install script stops if `HOME` is unset; everything else 
 | `FF680W_FORCE_UNSTICK` | no | `1` sends the padding that frees a stuck scanner even without a note about an unclean end. Last resort. | unset |
 | `XDG_STATE_HOME` | no | Base folder for the `scanner-unclean` note (`$XDG_STATE_HOME/fastfoto-linux`). Ignored if not absolute. | `~/.local/state` |
 | `XDG_CONFIG_HOME` | no | Base folder for the desktop app's settings (`feedshot/gui.json`). Ignored if not absolute. The file (or a link to a regular file) is read only if it is a regular file of at most 1 MiB, not a pipe or a device; otherwise the defaults are used. On the first start under the name Feedshot, `fastfoto-linux/gui.json` in the same base folder is copied once if `feedshot/gui.json` does not exist yet (the old file is kept). | `~/.config` |
+| `XDG_CACHE_HOME` | no | Base folder for the photo editor's previews (`feedshot/photo-edits`). Ignored if not absolute. | `~/.cache` |
+| `FASTFOTO_CORPUS_DIR` | no | Evaluation corpus for `ffscan eval`, unless `--corpus` is given. Absolute path outside the checkout (`docs/design/corpus.md`). | none |
 | `HOME` | no | Home folder, used for the defaults above; the app falls back to the account's home folder without it. | set by the login |
 | `PATH` | no | Searched for `scanimage`, Tesseract and `brew`; OCR also adds the Flatpak's own folder, the interpreter's folder and Homebrew's. | the system's |
 | `TESSDATA_PREFIX` | no | Not read by the app's code. The Flatpak manifest sets it to `/app/share/tessdata`, and it reaches Tesseract through the inherited environment. | set by the Flatpak only |
@@ -48,6 +50,8 @@ Flags: `--dry-run`, `--uninstall`, `--with-tesseract`, `--help`.
 | `FASTFOTO_REAL_SCANS` | no | Folder of private scans for `real_scans` tests. Never in CI. | `test-scans/` in the checkout |
 | `FASTFOTO_HARDWARE` | no | `1` runs `hardware` tests against a connected scanner. | unset (skipped) |
 | `FASTFOTO_REQUIRE_QT` | no | `1` makes missing PySide6 or Kirigami fail the Qt tests instead of skipping them (set by the `gui (fedora)` job). | unset |
+| `FASTFOTO_PII_EXTRA_FILE` | no | File of private patterns, one extended regular expression a line, for `tools/ci/pii_scan_diff.sh`. Keep it outside the repository. | unset |
+| `FASTFOTO_I18N_CHECK` | no | `1` compares the translation catalogs with this machine's `lupdate`, as CI does. | unset |
 | `CI` | no | If set, `real_scans` and `hardware` tests are skipped. | unset |
 | `QT_QPA_PLATFORM`, `QT_QUICK_BACKEND` | no | Qt tests default them to `offscreen` and `software`. | as stated |
 | `XDG_RUNTIME_DIR` | no | Qt tests create a temporary one when it is missing. | temporary folder |

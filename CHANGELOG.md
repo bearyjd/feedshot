@@ -30,7 +30,11 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - Export presets (lossless, high-quality, small) for photos and documents, backend and CLI (#87);
   a "File size" choice in the scan and document forms (#88).
 - The photo editor opens lossless PNG masters (#95).
-- CLI flags `--restore-clahe`, `--restore-max-gain` and `--restore-saturation-gain` tune the colour restore step.
+- CLI flags `--restore-clahe`, `--restore-max-gain` and `--restore-saturation-gain` tune the colour restore step (#128).
+
+**Photo library**
+- `ffscan library` lists, plans and fixes PNG masters as well as JPEG files. Files it cannot change
+  safely are skipped with a reason (#100).
 
 **Documents**
 - Per-page Auto colour output and review overrides (#42).
@@ -47,7 +51,9 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - Translation groundwork: Python messages marked for translation, `.ts` extraction
   (`tools/i18n.sh`), an informational CI check, an interface-language setting in Scanner settings
   and a **partial** German pilot (a few dozen messages, not reviewed by a native speaker).
-  English text is unchanged. See `docs/translating.md`.
+  English text is unchanged. See `docs/translating.md` (#106).
+- Accessibility: higher text contrast, names for screen readers, and outlines and symbols where only
+  colour told things apart (#105).
 
 **Evaluation tooling** (no data is shipped and nothing has been measured)
 - `ffscan eval redeye`, a red-eye evaluation harness (#70). Red-eye stays experimental and off by
@@ -55,6 +61,7 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - A corpus manifest schema, a rights-checking loader and metrics-only reports (#94).
 - A binarisation benchmark of Otsu and Sauvola against adaptive mean on synthetic pages, as a
   diagnostic script and design-note section (#81); the current method was kept.
+- `ffscan eval deskew`, `autocolour`, `wb` and `detail`, a calibration harness (#96).
 
 ### Changed
 
@@ -72,6 +79,16 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
   an older build and this one still exclude each other; `tools/install-desktop.sh` removes an old user install it can prove is its own (the old
   environment, menu entry, icon and `fastfoto`/`ffscan` links); the old OCR language data and the
   old shim folder are left where they are and are not moved.
+- The Small export preset sharpens photos lightly after it shrinks them. The amount is not calibrated
+  on real scans (#99).
+- Faster, with the same output: colour restoration, paper cleanup, blank page detection, black and
+  white conversion, photo editor previews for tone and white balance, and listing a large library.
+- Export presets for documents no longer decode and encode every page twice, and a dry run of loose
+  page files no longer encodes them.
+- Save PDFs in the document review responds faster for long documents.
+- Most edits in the document review refresh the page list once instead of twice.
+- OCR dependencies updated: markdown-it-py 4.3.0, fonttools 4.68.0, pypdfium2 5.15.2 (with upstream
+  PDFium security fixes), pydantic 2.14.4.
 - Dependency updates: pypdf 6.20.1 to 6.21.0 (#48), pluggy 1.6.0 to 1.7.0 (#50), ruff 0.17.0 to
   0.17.1 (#51), Pillow 12.3.0 to 13.0.0 (#59).
 
@@ -86,7 +103,22 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - Desktop app: collapsible language list and narrow-window text wrapping (#61); the language list
   toggle is visible without an icon theme (#64); preview hook forwarding, strict-bool destructive
   slots and the applied/skipped cleanup label (#77).
+- A document made with an export preset from pages in different folders no longer fails with "has no
+  encoded bytes".
+- Closing the photo editor while a preview is being made no longer leaves copies of the photo in the
+  cache folder, and an empty or relative `XDG_CACHE_HOME` no longer puts previews in the current
+  folder.
+- After a past scan failed to open, the next document scan uses the settings in the form.
+- `ffscan library fix` reports a plan file that is not valid CSV as a usage error with its line.
+- The File size hint no longer says the photo editor cannot open Lossless (PNG) files.
+- The Documents form is no longer cut off on the right at common window sizes, the default one
+  included: the "Choose…" folder button is visible again and "Hide languages" can be clicked.
+- `ffscan library` no longer misses an orientation written in unusual XMP, which could leave a photo
+  with two orientations that disagree (#103).
+- The review banner no longer shows file system paths when a file cannot be read or written (#102).
 
 ### Internal
 
+- The release privacy scan fails when it could not scan, no longer skips some added lines, and reads
+  pattern files saved by Windows editors (CRLF line endings, byte order mark).
 - Bounded the brute-force area-minimal growth test so it fits the CI timeout (#78).

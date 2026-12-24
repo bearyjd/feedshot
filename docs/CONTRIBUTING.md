@@ -44,7 +44,7 @@ uv export --locked --no-dev --no-emit-project --hashes --no-header --no-annotate
 uv export --locked --no-dev --no-emit-project --extra ocr --hashes --no-header --no-annotate --quiet > packaging/requirements-ocr.txt
 ```
 
-## CI: five checks
+## CI: five required checks
 
 <!-- AUTO-GENERATED: from .github/workflows/ci.yml -->
 | Check | What it does |
@@ -56,7 +56,8 @@ uv export --locked --no-dev --no-emit-project --extra ocr --hashes --no-header -
 | `flatpak` | Builds `packaging/flatpak/io.github.bearyjd.Feedshot.yml`, installs the bundle, runs `tools/ci/flatpak-ocr-smoke.sh` in the sandbox |
 <!-- END AUTO-GENERATED -->
 
-All five must pass before a PR is merged. Docs-only changes still run all five.
+All five must pass before a PR is merged. Two more jobs do not block a merge: `docs` builds the site and
+fails on warnings, and `translations (informational)` reports messages missing from the catalogs. Docs-only changes still run all five.
 
 ## Workflow
 

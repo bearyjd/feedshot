@@ -30,7 +30,12 @@ if [ -n "$extra_file" ]; then
   # As bytes, here and below: in a UTF-8 locale grep leaves out the lines that are not valid UTF-8.
   extra=$(LC_ALL=C grep -v '^[[:space:]]*$' "$extra_file") || status=$?
   [ "$status" -le 1 ] || { echo "cannot search FASTFOTO_PII_EXTRA_FILE" >&2; exit "$status"; }
-  extra=$(printf '%s\n' "$extra" | paste -sd '|' -)
+  # A file saved by a Windows editor: neither a byte order mark at its start nor the carriage return
+  # of a CRLF line ending is part of a pattern. A line left blank would match everything: drop it.
+  cr=$(printf '\r')
+  bom=$(printf '\357\273\277')
+  extra=$(printf '%s\n' "$extra" |
+    LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" -e '/^[[:space:]]*$/d' | paste -sd '|' -)
   [ -z "$extra" ] || patterns="$patterns|$extra"
 fi
 

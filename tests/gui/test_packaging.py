@@ -27,8 +27,11 @@ QML_FILES = (
     "PhotoToneControls.qml",
     "PhotoDetailControls.qml",
     "PhotoWhiteBalanceControls.qml",
+    "PhotoSlider.qml",
     "ModeSwitch.qml",
     "DocumentFormPanel.qml",
+    "FormCheckBox.qml",
+    "ErrorLabel.qml",
     "OcrLanguagePicker.qml",
     "DocumentsView.qml",
     "ReviewPage.qml",
@@ -169,6 +172,28 @@ def test_a_control_is_named_for_assistive_technology_as_it_is_labelled_on_screen
     controls = labelled_controls()
     assert len(controls) >= 14
     wrong = [c for c in controls if c[3] is not None and c[2] != c[3]]
+    assert not wrong, wrong
+
+
+def test_the_shared_check_box_is_named_by_its_own_text() -> None:
+    """The forms set only ``text``, so the name cannot differ from the label on screen."""
+    lines = (QML_DIR / "FormCheckBox.qml").read_text().splitlines()
+    assert "    Accessible.name: text" in lines
+
+
+def test_every_use_of_the_shared_check_box_has_a_text_that_stays_in_its_name() -> None:
+    """``QML_CONTROL`` does not see these uses: an own name must still begin with the label."""
+    uses, wrong = 0, []
+    for qml in sorted(QML_DIR.glob("*.qml")):
+        text = qml.read_text()
+        for match in re.finditer(r"^\s*FormCheckBox\b", text, re.MULTILINE):
+            uses += 1
+            block = _block(text, match.end())
+            name = re.search(r"\bAccessible\.name:\s*(.*)", block)
+            labelled = re.search(r"^\s*text:", block, re.MULTILINE)
+            if not labelled or (name and not re.match(r"text\b", name.group(1))):
+                wrong.append(f"{qml.name}:{text.count(chr(10), 0, match.end()) + 1}")
+    assert uses >= 10
     assert not wrong, wrong
 
 
