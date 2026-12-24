@@ -39,23 +39,6 @@ def eligibility(item: PhotoItem) -> str:
     return ""
 
 
-def _preview_paths(preview: PhotoPreview | None) -> set[Path]:
-    if preview is None:
-        return set()
-    return {
-        path
-        for path in (
-            preview.before,
-            preview.after,
-            preview.working,
-            preview.roi_before,
-            preview.roi_after,
-            preview.straightened,
-        )
-        if path is not None
-    }
-
-
 class PhotoEditSide(PhotoGeometryActions, PhotoAspectActions, PhotoColorActions):
     def __init__(
         self,
@@ -366,7 +349,8 @@ class PhotoEditSide(PhotoGeometryActions, PhotoAspectActions, PhotoColorActions)
     def _discard_preview(
         self, preview: PhotoPreview | None, *, keeping: PhotoPreview | None = None
     ) -> None:
-        for path in _preview_paths(preview) - _preview_paths(keeping):
+        kept = keeping.paths if keeping else frozenset()
+        for path in (preview.paths if preview else frozenset()) - kept:
             if path.parent == self._cache_dir:
                 with suppress(OSError):
                     path.unlink()

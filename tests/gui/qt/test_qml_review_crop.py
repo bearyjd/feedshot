@@ -19,7 +19,6 @@ from tests.gui.qt.qt_helpers import child, click, invoke, settle, wait_until
 pytestmark = pytest.mark.usefixtures("kirigami")
 review_window = test_qml_review_window.review_window
 open_window = test_qml_documents.open_window
-UNITS = 10_000
 
 
 def accessible_name(item):

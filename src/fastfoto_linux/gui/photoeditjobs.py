@@ -122,11 +122,7 @@ class PhotoEditJobs:
         return request.recipe
 
     def _track_preview(self, preview: PhotoPreview) -> None:
-        paths = {
-            p
-            for p in (preview.before, preview.after, preview.roi_before, preview.roi_after)
-            if p is not None and p.parent == self._cache_dir
-        }
+        paths = {p for p in preview.paths if p.parent == self._cache_dir}
         with self._cache_lock:
             self._cache_paths = paths | {p for p in self._cache_paths if p.exists()}
             if self._closed:
@@ -154,6 +150,10 @@ def _check_cancel(cancel: Event) -> None:
 
 
 def new_cache_dir() -> Path:
-    """Choose one editor's private cache namespace without touching the filesystem."""
-    base = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    """Choose one editor's private cache namespace without touching the filesystem.
+
+    A relative or empty ``XDG_CACHE_HOME`` is ignored, as the XDG rules say.
+    """
+    configured = Path(os.environ.get("XDG_CACHE_HOME", ""))
+    base = configured if configured.is_absolute() else Path.home() / ".cache"
     return base / "feedshot" / "photo-edits" / uuid.uuid4().hex

@@ -1,12 +1,13 @@
 """Editor backend work is injected and completed through the shared worker lane."""
 
 from dataclasses import replace
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 
 import pytest
 
-from fastfoto_linux.gui.photoeditjobs import PhotoEditJobs, PhotoEditRequest
+from fastfoto_linux.gui.photoeditjobs import PhotoEditJobs, PhotoEditRequest, new_cache_dir
 from fastfoto_linux.photo_edits import PhotoEditCancelledError, PhotoEditRecipe, SavedPhotoEdit
 from tests.gui.photoedit_helpers import eyes, fake_tools, source
 
@@ -158,3 +159,35 @@ def test_preview_finishing_after_window_shutdown_is_cleaned_and_cancelled(out):
     result = execute(p, PhotoEditRequest("open", 71, path=src.path))
     assert result.cancelled
     assert list((out / "private-preview").glob("*.png")) == []
+
+
+def test_a_preview_finishing_after_shutdown_leaves_none_of_its_files(out):
+    src = source(out)
+    tools = fake_tools(src, [])
+    p = queued(out, tools=tools)
+
+    def ending(*args, **kwargs):
+        p.runner.close()
+        made = tools.preview(*args, **kwargs)
+        extra = {name: made.before.with_name(f"{name}.jpg") for name in ("working", "straightened")}
+        for path in extra.values():
+            path.write_bytes(b"synthetic")
+        return replace(made, **extra)
+
+    p.runner._tools = replace(tools, preview=ending)
+    result = execute(p, PhotoEditRequest("open", 81, path=src.path))
+    assert result.cancelled
+    assert not (out / "private-preview").exists()
+
+
+@pytest.mark.parametrize("value", [None, "", "relative/cache", "/srv/demo/cache"])
+def test_the_cache_folder_follows_only_an_absolute_xdg_cache_home(out, monkeypatch, value):
+    monkeypatch.setenv("HOME", str(out))
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    if value is not None:
+        monkeypatch.setenv("XDG_CACHE_HOME", value)
+    base = Path(value) if value == "/srv/demo/cache" else out / ".cache"
+    folder = new_cache_dir()
+    assert folder.parent == base / "feedshot" / "photo-edits"
+    assert new_cache_dir() != folder
+    assert list(out.iterdir()) == []
