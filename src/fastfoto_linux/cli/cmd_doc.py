@@ -277,7 +277,8 @@ def run_process(args: argparse.Namespace) -> int:
             result = build_document(pages, settings)
         else:
             draft, notes = _with_deskew(
-                _apply_edits(analyse_document(pages, settings), edits), args
+                _apply_edits(analyse_document(pages, settings, encode=not args.dry_run), edits),
+                args,
             )
             result = _edited(draft, settings, dry_run=args.dry_run, notes=notes)
     except (AllPagesBlankError, NothingSelectedError, OcrMissingError) as error:

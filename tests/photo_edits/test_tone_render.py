@@ -20,7 +20,7 @@ from tests.photo_edits.helpers import eye, source_at
 from tests.photo_edits.tone_helpers import reference_tone, tone_source
 
 renderer = importlib.import_module("fastfoto_linux.photo_edits.render")
-TILE_LIMIT = 262_144
+TILE_LIMIT = 16_384
 
 
 @pytest.mark.parametrize(

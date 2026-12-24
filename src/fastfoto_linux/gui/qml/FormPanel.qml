@@ -231,7 +231,7 @@ QQC2.ScrollView {
         QQC2.Label {
             objectName: "presetHint"
             Layout.fillWidth: true
-            text: qsTr("Small shrinks photos to 2048 pixels; Lossless saves large PNG files the editor cannot open.")
+            text: qsTr("Small shrinks photos to 2048 pixels; Lossless saves large PNG files.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             font: Kirigami.Theme.smallFont

@@ -175,3 +175,33 @@ def test_png_masters_are_listed_with_png_urls_and_load_in_qt(
     assert model.data(index, role(model, "title")) == "Trip_0001"
     assert model.data(index, role(model, "canReviewRedEyes")) is True
     assert model.data(index, role(model, "reviewRedEyesReason")) == ""
+
+
+def test_only_the_eligibility_roles_look_at_the_original_file(model: PhotosModel) -> None:
+    present = [True]
+    looks: list[Path] = []
+
+    class Watched(Path):
+        def is_file(self, **options: Any) -> bool:
+            looks.append(self)
+            return present[0]
+
+    model.set_items((item(1, original=Watched("/srv/demo/Trip_0001.jpg")),))
+    row = model.index(0, 0)
+    for number, name in model.roleNames().items():
+        if bytes(name).decode() not in {"canReviewRedEyes", "reviewRedEyesReason"}:
+            model.data(row, number)
+    assert looks == []
+    assert model.data(row, role(model, "canReviewRedEyes")) is True
+    assert model.data(row, role(model, "reviewRedEyesReason")) == ""
+    assert len(looks) == 2
+    present[0] = False  # the file goes: the next read says so, nothing was kept
+    assert model.data(row, role(model, "canReviewRedEyes")) is False
+    assert "missing" in model.data(row, role(model, "reviewRedEyesReason"))
+
+
+def test_an_unknown_role_has_no_data(model: PhotosModel) -> None:
+    model.set_items((item(1),))
+    roles = model.roleNames()
+    for number in (0, min(roles) - 1, max(roles) + 1):
+        assert model.data(model.index(0, 0), number) is None

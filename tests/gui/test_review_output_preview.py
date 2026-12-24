@@ -34,7 +34,7 @@ def test_output_renders_trimmed_full_resolution_before_bounding_and_keeps_raw(ou
     original = raw.read_bytes()
     calls = []
 
-    def rendered(loaded, mode):
+    def rendered(loaded, mode, *args, **kwargs):
         calls.append((loaded.pixels.shape, mode))
         return np.zeros(loaded.pixels.shape[:2], dtype=np.uint8)
 
@@ -168,7 +168,7 @@ def test_output_rotation_happens_before_rendering_once(out, monkeypatch):
     original = raw.read_bytes()
     shapes = []
 
-    def rendered(loaded, mode):
+    def rendered(loaded, mode, *args, **kwargs):
         shapes.append(loaded.pixels.shape)
         return loaded.pixels[:, :, 0].copy()
 
@@ -187,7 +187,7 @@ def test_cancel_during_render_does_not_publish_a_partial_output_preview(out, mon
     Image.new("RGB", (160, 240), "white").save(out / page.name, dpi=(300, 300))
     cancel = threading.Event()
 
-    def rendered(loaded, mode):
+    def rendered(loaded, mode, *args, **kwargs):
         cancel.set()
         return np.zeros(loaded.pixels.shape[:2], dtype=np.uint8)
 

@@ -42,7 +42,7 @@ output = uint8(floor(255 * clip(mixed, 0, 1) + 0.5))
 There is no intermediate clipping. Final conversion clips and rounds half upward. The gray
 weights define an encoded-RGB proxy, not a calibrated luminance measurement. Neutral and
 zero-strength cases bypass arithmetic for exact identity. Temporary float arrays are bounded
-to tiles of at most 262,144 pixels, with cancellation checks between tiles. Tile boundaries
+to tiles of at most 16,384 pixels, with cancellation checks between tiles. Tile boundaries
 must not change output pixels. JPEG bytes may differ between encoder versions.
 
 ## Recipe compatibility

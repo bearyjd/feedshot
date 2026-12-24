@@ -254,8 +254,10 @@ class ReviewSide:
 
     def error(self, error: Exception) -> bool:
         self.deskew.pending = None  # a job that failed cannot answer
-        if self._pending and self.state is not None:
-            self._pending = ""
+        # Cleared even with no review to go back to, or the next scan would take the failed
+        # open's settings.
+        was_pending, self._pending = bool(self._pending), ""
+        if was_pending and self.state is not None:
             self._set(State.REVIEWING, document_error_banner(error))
             return True
         return False

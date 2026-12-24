@@ -6,10 +6,11 @@ from dataclasses import replace
 import pytest
 
 from fastfoto_linux.documents import DocumentCancelledError
+from fastfoto_linux.documents.modes import CleanupPolicy
 from fastfoto_linux.gui import reviewside
 from fastfoto_linux.gui.reviewside import ReviewSide
 from fastfoto_linux.gui.state import State, can_cancel, is_busy
-from fastfoto_linux.session import DocumentRawReason, DocumentSessionResult
+from fastfoto_linux.session import DocumentRawReason, DocumentSessionResult, Stage
 from tests.gui.doc_helpers import clean_document
 from tests.gui.review_helpers import draft
 from tests.gui.test_controller_documents import Page
@@ -166,3 +167,27 @@ def test_draft_settings_are_frozen_when_the_review_opens(out, monkeypatch):
     side.save()
     assert calls[0][1].name == "Document"
     assert calls[0][1].duplex
+
+
+def test_a_scan_after_a_failed_first_open_uses_the_forms_settings(out, monkeypatch):
+    monkeypatch.setattr(reviewside, "save_draft", lambda *args: None)
+    page = Page(out)
+    controller = page.ready()
+    side = controller.review
+    side.enable()
+    page.worker.analyse_folder = lambda *args: None
+    side.open_folder(out / "missing")
+    controller.on_error(ValueError("unreadable"))
+    assert controller.state is State.FAILED
+    controller.set_document_field("name", "Letters")
+    controller.set_document_field("cleanup", "light")
+    controller.start_scan()
+    controller.on_stage(Stage.PROCESSING)
+    controller.on_finished(
+        DocumentSessionResult(draft=draft(out), raw_dir=out, raw_reason=DocumentRawReason.REVIEW)
+    )
+    calls = []
+    page.worker.write_draft = lambda *args: calls.append(args)
+    side.save()
+    assert calls[0][1].name == "Letters"
+    assert calls[0][1].cleanup is CleanupPolicy.LIGHT
