@@ -1,15 +1,24 @@
 """Delete only unchanged originals from the last successful save, after explicit confirmation."""
 
 import os
+import re
 import stat
 from dataclasses import dataclass
 from pathlib import Path
 
 from fastfoto_linux.documents.draft import DocumentDraft
 from fastfoto_linux.documents.draft_store import REVIEW_FILE, THUMBS_DIR
-from fastfoto_linux.gui.reviewnames import PREVIEW_DIR, cropped_previews, output_preview_names
+from fastfoto_linux.gui.reviewnames import (
+    PREVIEW_DIR,
+    is_output_preview_name,
+    is_source_preview_name,
+    output_preview_names,
+)
 
 Stamp = tuple[int, int, int, int]
+# Finds the page a preview may belong to; whether the whole name is accepted is decided after.
+# At most 9 digits: int() refuses absurdly long ones, and no page number is near that.
+_PAGE_NAME = re.compile(r"page-([0-9]{4,9})(?![0-9])")
 
 
 def _stamp(info: os.stat_result) -> Stamp:
@@ -40,38 +49,48 @@ def capture_originals(draft: DocumentDraft) -> SavedOriginals:
             raise ValueError("the original pages changed since they were analysed")
         originals.append((page.name, stamp))
     names = [REVIEW_FILE]
-    for page in draft.pages:
-        names.extend(
-            (
-                f"{THUMBS_DIR}/page-{page.number:04d}.jpg",
-                f"{PREVIEW_DIR}/page-{page.number:04d}.jpg",
-            )
-        )
-        names.extend(f"{PREVIEW_DIR}/{name}" for name in output_preview_names(page.number))
-        names.extend(_cropped_names(folder, page.number))
+    if not (folder / THUMBS_DIR).is_symlink():
+        names.extend(f"{THUMBS_DIR}/page-{page.number:04d}.jpg" for page in draft.pages)
+    names.extend(_preview_names(folder, frozenset(page.number for page in draft.pages)))
     artifacts = []
     for name in names:
-        path = folder / name
-        if path.parent.is_symlink():
-            continue
         try:
-            artifacts.append((name, _stamp(path.lstat())))
+            artifacts.append((name, _stamp((folder / name).lstat())))
         except (OSError, ValueError):
             continue
     return SavedOriginals(folder, (info.st_dev, info.st_ino), tuple(originals), tuple(artifacts))
 
 
-def _cropped_names(folder: Path, number: int) -> list[str]:
-    """The cropped previews of a page, found by their strict name (their names are hashes). A
-    link or any other file is not listed; the preview folder itself must not be a link."""
+def _preview_names(folder: Path, numbers: frozenset[int]) -> list[str]:
+    """The generated previews of pages ``numbers``, accepted by their strict names only.
+
+    One listing of the previews folder, which must not be a link: this runs on the UI thread, and
+    looking for every possible name of every page took seconds for a long document.
+    """
     root = folder / PREVIEW_DIR
     if root.is_symlink():
         return []
-    return [
-        f"{PREVIEW_DIR}/{path.name}"
-        for path in cropped_previews(root, number)
-        if path.resolve().is_relative_to(root.resolve())
-    ]
+    try:
+        with os.scandir(root) as entries:
+            listed = [entry.name for entry in entries]
+    except OSError:
+        return []
+    fixed: dict[int, frozenset[str]] = {}  # the names a page can have that hold no hash or angle
+    found = []
+    for name in listed:
+        match = _PAGE_NAME.match(name)
+        number = int(match[1]) if match else 0
+        if number not in numbers:
+            continue
+        if number not in fixed:
+            fixed[number] = frozenset((f"page-{number:04d}.jpg", *output_preview_names(number)))
+        if (
+            name in fixed[number]
+            or is_source_preview_name(number, name)
+            or is_output_preview_name(number, name)
+        ):
+            found.append(f"{PREVIEW_DIR}/{name}")
+    return found
 
 
 def delete_originals(saved: SavedOriginals) -> None:

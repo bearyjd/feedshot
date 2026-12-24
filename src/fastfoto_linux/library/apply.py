@@ -42,7 +42,6 @@ NOTE_NOT_OURS = (
 REASON_IO = "io-error"
 REASON_MANIFEST = "manifest-error"
 REASON_UNSAFE_DESTINATION = "unsafe-destination"
-OWNER_RWX = 0o700
 # A row that did not fail: its status and its note.
 _STATUS_OF = {
     fdio.Placed.WRITTEN: (STATUS_WRITTEN, ""),
@@ -212,7 +211,7 @@ def apply_plan(
     walk = walk_library(src_root)
     library = Library(os.stat(src_root), walk.folders, walk.unlisted_folders)
     if make_dest:  # made through descriptors too, then opened (and checked) like any other
-        mode = stat.S_IMODE(library.root.st_mode) | OWNER_RWX
+        mode = stat.S_IMODE(library.root.st_mode) | fdio.OWNER_RWX
         os.close(confine.open_folder(dest_root, create=True, last_mode=mode, library=library))
     with ExitStack() as stack:
         dest_fd = fdio.open_root(dest_root, library)

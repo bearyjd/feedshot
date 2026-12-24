@@ -142,11 +142,6 @@ def _searchable(  # noqa: PLR0913 - what OCR needs, and the one hook, in one pla
     return outcome
 
 
-def _turned(page: LoadedPage, turns: int) -> LoadedPage:
-    """``page`` turned ``turns`` quarter turns clockwise, exactly (no resampling)."""
-    return edited_page(page, PageEdit(quarter_turns=turns))
-
-
 def _read_page(page: PageAnalysis, edit: PageEdit, draft: DocumentDraft) -> LoadedPage:
     """The raw page read, cut with its trim box, cropped and turned (``edited_page``). The raw
     pixels are released on return when the page is edited, so one decoded page is held while it
@@ -211,7 +206,7 @@ def _reusable(
     preset: ExportPreset | None,
 ) -> bool:
     """The bytes a page carries are good when made in this mode at this cleanup level, with this
-    despeckle switch and this export preset (analysis encodes with none)."""
+    despeckle switch and this export preset (analysis encodes with the preset of its settings)."""
     return (
         kept is not None
         and kept.mode is mode

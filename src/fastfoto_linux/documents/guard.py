@@ -35,7 +35,7 @@ from fastfoto_linux.documents.band import (
 )
 from fastfoto_linux.documents.streak import with_streak
 from fastfoto_linux.documents.units import MM_PER_INCH, mm_to_px
-from fastfoto_linux.imaging import RGB_NDIM
+from fastfoto_linux.imaging import RGB_NDIM, darkest_channel
 from fastfoto_linux.pipeline.crop import BACKGROUND_PRIOR_TOLERANCE
 
 INK_DEVIATION = 12  # levels darker than the tail's white: 4x its noise, far under any pencil
@@ -47,11 +47,6 @@ SHADOW_CLUSTER_MM = 2.0  # a cluster of shadow tone is a speck only when it is s
 DUST_MM = 0.5  # a pale cluster shorter than this, anywhere in the strip, is dust
 DUST_TOLERANCE = 50  # and pale means this near the backing colour (RGB, any hue)
 SHADOW_BLUE_MAX = 24  # shadow is forgiven if its blue minus red is at most this (ink: 30+)
-
-
-def grey_of(pixels: np.ndarray) -> np.ndarray:
-    """The darkest channel of every pixel (the page itself when it is grey)."""
-    return pixels.min(axis=2) if pixels.ndim == RGB_NDIM else pixels
 
 
 def _size_px(mm: float, dpi: int) -> int:
@@ -136,7 +131,7 @@ def pad_pixels(strip: np.ndarray) -> np.ndarray:
     """The scanner's pad in the unblurred ``strip``: white, and the pixels within ``FRINGE_PX`` of
     both white and backing, where the pad's edge (anti-aliasing, the codec's ringing, a wedge
     thinner than the blur) passes into the backing. Judged pixel by pixel, not row by row."""
-    white = strip.min(axis=2) >= WHITE_MIN
+    white = darkest_channel(strip) >= WHITE_MIN
     return white | blended(white, backing_mask(strip))
 
 
@@ -196,7 +191,7 @@ def holds_content(strip: np.ndarray, white: float, dpi: int, *, pad: bool = Fals
     dust are forgiven, as described above.
     """
     smooth = cv2.boxFilter(strip, cv2.CV_32F, (GUARD_BLUR_PX, GUARD_BLUR_PX))
-    marked = grey_of(smooth) <= white - INK_DEVIATION
+    marked = darkest_channel(smooth) <= white - INK_DEVIATION
     if not marked.any():
         return False
     exempt = pad_pixels(strip) if pad else None

@@ -17,7 +17,6 @@ from fastfoto_linux.gui.controller import Controller, disk_key
 from fastfoto_linux.gui.docform import DocumentForm
 from fastfoto_linux.gui.doctools import DocumentSetup, DocumentTools
 from fastfoto_linux.gui.form import (
-    BACK_CHOICES,
     ScanForm,
     absolute_folder,
     validate_filesystem,
@@ -430,10 +429,6 @@ class Bridge(QObject):
     @Property("QVariantList", constant=True)
     def dpiChoices(self) -> list[int]:
         return list(SUPPORTED_DPI)
-
-    @Property("QVariantList", constant=True)
-    def backChoices(self) -> list[str]:
-        return list(BACK_CHOICES)
 
     @Property(str, notify=changed)
     def uiLanguage(self) -> str:

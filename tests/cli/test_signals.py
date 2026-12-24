@@ -141,7 +141,7 @@ def test_a_signal_stops_scanimage_and_keeps_what_it_scanned(
     monkeypatch.setattr(cmd_scan, "run_scan", partial(run_scan, timeout_s=SCAN_TIMEOUT_S))
     monkeypatch.setattr(rawdir, "utc_stamp", lambda: STAMP)
     timer = threading.Timer(INTERRUPT_DELAY_S, os.kill, (os.getpid(), signum))
-    monkeypatch.setattr(cmd_scan, "_log_page", lambda number: timer.start())
+    monkeypatch.setattr(cmd_scan, "log_page", lambda number: timer.start())
     try:
         assert main(["scan", "--out", str(out), *FAST, "--simplex", "--discard-raw"]) == 130
     finally:

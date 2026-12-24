@@ -3,6 +3,7 @@
 import math
 from threading import Event
 
+import cv2
 import numpy as np
 
 from fastfoto_linux.photo_edits.model import PhotoEditError, PhotoWhiteBalance, check_cancel
@@ -58,12 +59,11 @@ def apply_white_balance(pixels: np.ndarray, wb: PhotoWhiteBalance, cancel: Event
     """Balance an owned RGB buffer in place; a neutral balance returns without a pass."""
     if wb == PhotoWhiteBalance():
         return
-    luts = [channel_lut(gain) for gain in wb_gains(wb)]
+    lut = np.stack([channel_lut(gain) for gain in wb_gains(wb)], axis=-1).reshape(LEVELS, 1, 3)
     if not pixels.flags.c_contiguous:
         raise PhotoEditError("white balance needs a contiguous RGB buffer")
-    flat = pixels.reshape(-1, 3)
+    flat = pixels.reshape(-1, 1, 3)  # one-pixel rows: an image OpenCV can write in place
     for start in range(0, len(flat), WB_TILE_PIXELS):
         check_cancel(cancel)
         tile = flat[start : start + WB_TILE_PIXELS]
-        for channel, lut in enumerate(luts):
-            tile[:, channel] = lut[tile[:, channel]]
+        cv2.LUT(tile, lut, dst=tile)

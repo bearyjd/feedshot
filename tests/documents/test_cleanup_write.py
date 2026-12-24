@@ -11,12 +11,13 @@ import pytest
 from fastfoto_linux.documents import cleanup as cleanup_module
 from fastfoto_linux.documents import encode, write
 from fastfoto_linux.documents.analyse import analyse_document
-from fastfoto_linux.documents.draft import DocumentDraft
+from fastfoto_linux.documents.draft import DocumentDraft, PageEdit
 from fastfoto_linux.documents.draft_edit import rotate, set_cleanup
 from fastfoto_linux.documents.encode import render_page
 from fastfoto_linux.documents.errors import DocumentCancelledError
 from fastfoto_linux.documents.loader import load_page
 from fastfoto_linux.documents.modes import CleanupPolicy, ColourMode, ColourPolicy
+from fastfoto_linux.documents.page_crop import edited_page
 from fastfoto_linux.documents.write import write_document
 from tests.doc_synth import write_png
 from tests.documents import cleanup_fixtures as fx
@@ -60,7 +61,7 @@ class Spy:
 def expected(draft: DocumentDraft, mode: ColourMode, policy: CleanupPolicy, turns: int):
     page = draft.pages[0]
     loaded = page.trim.apply(load_page(draft.raw_dir / page.name, fallback_dpi=page.dpi))  # type: ignore[operator]
-    return render_page(write._turned(loaded, turns), mode, policy)
+    return render_page(edited_page(loaded, PageEdit(quarter_turns=turns)), mode, policy)
 
 
 def test_bytes_made_with_cleanup_off_are_not_reused_for_a_draft_that_says_light(

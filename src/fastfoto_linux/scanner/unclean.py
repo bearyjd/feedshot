@@ -42,12 +42,17 @@ class _Note:
     boot_id: str | None
 
 
-def marker_path() -> Path:
-    """Where the note is kept; a relative ``XDG_STATE_HOME`` is ignored, as the XDG rules say."""
+def state_dir() -> Path:
+    """The app's state folder; a relative ``XDG_STATE_HOME`` is ignored, as the XDG rules say."""
     configured = os.environ.get("XDG_STATE_HOME", "")
     base = Path(configured) if configured and Path(configured).is_absolute() else None
     root = base if base is not None else Path.home() / ".local" / "state"
-    return root / STATE_DIR_NAME / MARKER_NAME
+    return root / STATE_DIR_NAME
+
+
+def marker_path() -> Path:
+    """Where the note is kept."""
+    return state_dir() / MARKER_NAME
 
 
 def current_boot_id() -> str | None:

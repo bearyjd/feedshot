@@ -140,24 +140,15 @@ def _preview_image(
     cleanup = page_cleanup(draft, page) if request.cleaned else CleanupPolicy.OFF
     # The original side keeps the mode, turns and crop but not the specks removal.
     despeckle = effective_despeckle(draft.despeckle and request.cleaned, mode)
-    if on_cleanup is not None or on_despeckle is not None:
-        pixels = render_page(
-            loaded,
-            mode,
-            cleanup,
-            despeckle=despeckle,
-            cancel=cancel,
-            on_cleanup=on_cleanup,
-            on_despeckle=on_despeckle,
-        )
-    elif despeckle:
-        pixels = render_page(loaded, mode, cleanup, despeckle=True, cancel=cancel)
-    elif cleanup is CleanupPolicy.OFF:
-        # Same pixels as render_page(loaded, mode, OFF, cancel=cancel); kept as the short call
-        # because tests that monkeypatch render_page expect it without the cleanup arguments.
-        pixels = render_page(loaded, mode)
-    else:
-        pixels = render_page(loaded, mode, cleanup, cancel=cancel)
+    pixels = render_page(
+        loaded,
+        mode,
+        cleanup,
+        despeckle=despeckle,
+        cancel=cancel,
+        on_cleanup=on_cleanup,
+        on_despeckle=on_despeckle,
+    )
     suffix = output_suffix(mode, cleanup, edit.quarter_turns, despeckle=despeckle)
     if edit.crop is not None or edit.deskew_tenths is not None:
         suffix += f"-c{crop_tag(edit.crop, edit.quarter_turns, edit.deskew_tenths)}"

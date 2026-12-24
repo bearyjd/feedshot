@@ -11,7 +11,7 @@ import pytest
 
 from fastfoto_linux.documents import despeckle
 from fastfoto_linux.documents.despeckle import DespeckleStatus, despeckle_white
-from fastfoto_linux.documents.despeckle_tables import MAX_DESPECKLE_PIXELS
+from fastfoto_linux.documents.despeckle_tables import BAND_ROWS, MAX_DESPECKLE_PIXELS, SPECK_CHROMA
 from tests.documents import despeckle_fixtures as fx
 
 # Peak resident growth allowed for a halftone A4 page. The runs measured about 45 MiB at 300 dpi
@@ -129,3 +129,21 @@ def test_dense_patterns_give_the_same_pixels_in_any_band_size(
     assert (banded.pixels is None) == (whole.pixels is None)
     if whole.pixels is not None:
         assert np.array_equal(banded.pixels, whole.pixels)
+
+
+def test_the_colour_mask_is_made_a_band_of_rows_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    rows: list[int] = []
+    original = despeckle.channel_spread
+
+    def spy(pixels: np.ndarray) -> np.ndarray:
+        rows.append(pixels.shape[0])
+        return original(pixels)
+
+    monkeypatch.setattr(despeckle, "channel_spread", spy)
+    height = 2 * BAND_ROWS + 1
+    source = np.random.default_rng(3).integers(0, 256, (height, 40, 3), dtype=np.uint8)
+    source[::2] //= 8  # rows with little colour beside rows with much
+    mask = despeckle._chroma_mask(source)
+    assert mask is not None
+    assert np.array_equal(mask, source.max(axis=2) - source.min(axis=2) >= SPECK_CHROMA)
+    assert rows == [BAND_ROWS, BAND_ROWS, 1]

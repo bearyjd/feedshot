@@ -24,6 +24,7 @@ from fastfoto_linux.gui.reviewnames import (
 )
 from fastfoto_linux.gui.reviewside import ReviewSide
 from tests.gui.crop_helpers import DPI, HEIGHT, WIDTH, crop_draft
+from tests.gui.review_helpers import draft as review_draft
 
 RIGHT_HALF = PageCrop(5000, 0, 10_000, 10_000)
 
@@ -201,6 +202,80 @@ def test_deleting_originals_removes_the_cropped_previews_and_nothing_else(out):
     assert not path.exists()
     assert other.read_bytes() == b"mine" and victim.read_bytes() == b"precious"
     assert link.is_symlink()
+
+
+KNOWN_PREVIEWS = (
+    "page-0001.jpg",
+    "page-0002-straight-p041.jpg",
+    "page-0001-output-grey.jpg",  # legacy: made before paper cleanup existed
+    "page-0002-output-bw-r3.jpg",
+    "page-0003-output-colour-light-r2-crop.png",
+    "page-0003-output-bw-off-r1-s.jpg",
+    "page-0001-output-grey-off-r0-c0123456789ab.jpg",
+    "page-0002-output-bw-off-r0-s-c0123456789ab-crop.png",
+)
+UNKNOWN_PREVIEWS = (
+    "notes.txt",
+    "page-0004.jpg",  # not a page of the draft
+    "page-00001.jpg",
+    "page-1.jpg",
+    "page-0001.jpg.bak",
+    "page-0001-straight-p000.jpg",
+    "page-0001-output-pink-r0.jpg",
+    "page-0002-output-grey-off-r0-c0123456789AB.jpg",
+    "xpage-0001.jpg",
+)
+
+
+def three_page_draft(out):
+    draft = review_draft(out)
+    for page in draft.pages:
+        path = out / page.name
+        path.write_bytes(b"synthetic!")
+        os.utime(path, ns=(1, 1))
+    return draft
+
+
+def test_deleting_originals_removes_every_known_preview_name_and_no_other(out):
+    draft = three_page_draft(out)
+    folder = out / PREVIEW_DIR
+    folder.mkdir()
+    for name in KNOWN_PREVIEWS + UNKNOWN_PREVIEWS:
+        (folder / name).write_bytes(b"x")
+    (folder / "page-0003.jpg").mkdir()  # a known name, but not a file
+    saved = capture_originals(draft)
+    assert {name for name, _stamp in saved.artifacts} == {
+        f"{PREVIEW_DIR}/{name}" for name in KNOWN_PREVIEWS
+    }
+    delete_originals(saved)
+    assert {path.name for path in folder.iterdir()} == {*UNKNOWN_PREVIEWS, "page-0003.jpg"}
+
+
+def test_a_linked_previews_folder_gives_no_files_to_delete(out):
+    draft = three_page_draft(out)
+    elsewhere = out / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "page-0001.jpg").write_bytes(b"precious")
+    (out / PREVIEW_DIR).symlink_to(elsewhere)
+    saved = capture_originals(draft)
+    assert saved.artifacts == ()
+    delete_originals(saved)
+    assert (elsewhere / "page-0001.jpg").read_bytes() == b"precious"
+
+
+def test_capturing_the_originals_lists_the_previews_folder_once(out, monkeypatch):
+    draft = three_page_draft(out)
+    (out / PREVIEW_DIR).mkdir()
+    listed = []
+    real = os.scandir
+
+    def spy(path):
+        listed.append(path)
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", spy)
+    capture_originals(draft)
+    assert len(listed) == 1
 
 
 @pytest.mark.parametrize("name", ["../outside.jpg", "sub/../../outside.jpg", "a/b.jpg", "/abs.jpg"])

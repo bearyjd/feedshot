@@ -160,7 +160,11 @@ def _enter_folder(parent_fd: int, name: str, source_mode: int | None) -> int:
         created = False
     fd = _open_folder(parent_fd, name)
     if created and source_mode is not None:
-        _set_mode(fd, (source_mode & PERMISSION_BITS) | OWNER_RWX)
+        try:
+            _set_mode(fd, (source_mode & PERMISSION_BITS) | OWNER_RWX)
+        except BaseException:
+            os.close(fd)
+            raise
     return fd
 
 
@@ -186,13 +190,18 @@ def publish(
         return _publish_in(folder_fd, pure.name, content, source, library)
 
 
+def staging_name(name: str) -> str:
+    """A fresh private name to write ``name`` under first: ``.<name>.<8 hex digits>.tmp``."""
+    return f".{name}.{secrets.token_hex(TOKEN_BYTES)}{STAGING_SUFFIX}"
+
+
 def _publish_in(
     folder_fd: int, name: str, content: bytes, source: SourceFile, library: LibraryRef
 ) -> Placed:
     # The folder was checked when it was opened; it may have been moved into the library since,
     # so it is checked again before anything is written to it and again before the copy is linked.
     confine.refuse_inside(folder_fd, library)
-    staging = f".{name}.{secrets.token_hex(TOKEN_BYTES)}{STAGING_SUFFIX}"
+    staging = staging_name(name)
     fd = os.open(staging, CREATE_FLAGS, PRIVATE_MODE, dir_fd=folder_fd)
     try:
         with os.fdopen(fd, "wb") as handle:

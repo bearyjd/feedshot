@@ -11,6 +11,7 @@ import os
 import tempfile
 from pathlib import Path
 
+from fastfoto_linux.scanner import unclean
 from fastfoto_linux.scanner.power_types import PowerSettingsError
 from fastfoto_linux.scanner.usb import UsbScanner, find_usb_scanners
 
@@ -29,13 +30,7 @@ STATE_ERROR = (
 
 
 def _directory() -> Path:
-    configured = os.environ.get("XDG_STATE_HOME", "")
-    root = (
-        Path(configured)
-        if configured and Path(configured).is_absolute()
-        else Path.home() / ".local/state"
-    )
-    return root / "fastfoto-linux" / "scanner-maintenance-recovery"
+    return unclean.state_dir() / "scanner-maintenance-recovery"
 
 
 def marker_path(scanner: UsbScanner) -> Path:
@@ -107,10 +102,9 @@ def require_ready(scanner: UsbScanner | None = None) -> None:
 
 def require_address_ready(bus: int, address: int) -> None:
     pending = pending_targets()
-    if any((target.bus, target.device) == (bus, address) for target in pending):
-        raise _error(
-            RESTART_MESSAGE, next(t for t in pending if (t.bus, t.device) == (bus, address))
-        )
+    at_address = next((t for t in pending if (t.bus, t.device) == (bus, address)), None)
+    if at_address is not None:
+        raise _error(RESTART_MESSAGE, at_address)
     if pending:
         for scanner in find_usb_scanners():
             if (scanner.bus, scanner.device) == (bus, address):
