@@ -36,6 +36,12 @@ def primary(window: Any) -> tuple[Any, tuple[float, ...]]:
     return button, (corner.x(), corner.y(), button.width(), button.height())
 
 
+def at_rest(window: Any) -> tuple[float, ...]:
+    """Where the large button is once the layout has come to rest."""
+    wait_for_layout(window, lambda: primary(window)[1])
+    return primary(window)[1]
+
+
 def press(window: Any, key: Qt.Key) -> None:
     QTest.keyClick(window, key)
     settle()
@@ -48,17 +54,13 @@ def saved(bridge: Any, out: Path, source: Any) -> None:
 
 def test_the_next_step_is_in_the_same_place_in_every_step(review_window, out) -> None:
     window, bridge, _worker, source, warnings = review_window
-    wait_for_layout(window, lambda: primary(window)[1])
-    places = [primary(window)[1]]
+    places = [at_rest(window)]
     bridge.review.focus(3)
-    settle()
-    places.append(primary(window)[1])  # with a question above it
+    places.append(at_rest(window))  # with a question above it
     bridge.review.save()
-    settle()
-    places.append(primary(window)[1])  # while saving
+    places.append(at_rest(window))  # while saving
     saved(bridge, out, source)
-    wait_for_layout(window, lambda: primary(window)[1])
-    places.append(primary(window)[1])  # saved, with the message and the list of PDFs
+    places.append(at_rest(window))  # saved, with the message and the list of PDFs
     assert len(set(places)) == 1, places
     assert primary(window)[0].property("text") == "Scan next"
     assert warnings == []
@@ -191,7 +193,7 @@ def test_the_newest_photo_is_shown_large_until_an_older_one_is_chosen(
     bridge = make_doc_bridge(mode="photos")
     window, _ = open_window(bridge, settings=False)
     test_qml_documents.ready(bridge)
-    place = primary(window)[1]
+    place = at_rest(window)
     bridge.startScan()
     wait_until(lambda: bridge.state == "done", "the scan to end")
     wait_for_layout(window, lambda: primary(window)[1])

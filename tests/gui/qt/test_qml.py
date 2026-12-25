@@ -19,7 +19,7 @@ from fastfoto_linux.gui.qt.app import create_engine
 from fastfoto_linux.scanner import ScanError
 from fastfoto_linux.session import RawReason, SessionResult
 from tests.gui.helpers import ScriptedSession
-from tests.gui.qt.qt_helpers import child, click, invoke, settle, wait_until
+from tests.gui.qt.qt_helpers import child, click, invoke, settle, show_settings, wait_until
 
 pytestmark = pytest.mark.usefixtures("kirigami")
 
@@ -35,9 +35,7 @@ def open_window(messages: list[str]) -> Iterator[Callable[[Any], tuple[Any, list
         opened.append((engine, window))
         settle()
         if settings:  # most tests are about the settings, which are folded away at first
-            for form in ("photosForm", "documentsForm"):
-                child(window, form).setProperty("settingsShown", True)
-            settle()
+            show_settings(window)
         return window, warnings
 
     yield open_

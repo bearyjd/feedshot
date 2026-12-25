@@ -27,7 +27,7 @@ from tests.gui.doc_helpers import (
     clean_document,
     stopped_document,
 )
-from tests.gui.qt.qt_helpers import child, click, settle, wait_until
+from tests.gui.qt.qt_helpers import child, click, settle, show_settings, wait_until
 
 pytestmark = pytest.mark.usefixtures("kirigami", "ocrmypdf_comes_with_the_app")
 
@@ -43,9 +43,7 @@ def open_window(messages: list[str]) -> Iterator[Callable[[Any], tuple[Any, list
         opened.append((engine, window))
         settle()
         if settings:  # most tests are about the settings, which are folded away at first
-            for form in ("photosForm", "documentsForm"):
-                child(window, form).setProperty("settingsShown", True)
-            settle()
+            show_settings(window)
         return window, warnings
 
     yield open_
