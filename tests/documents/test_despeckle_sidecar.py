@@ -52,7 +52,7 @@ def test_the_versions_are_spelled_out() -> None:
 
 
 def test_a_draft_without_despeckle_is_written_as_main_wrote_it() -> None:
-    assert encode_review(plain(), None, ANALYSIS_VERSION) == MAIN_BYTES
+    assert encode_review(plain(), None, 3) == MAIN_BYTES
 
 
 def test_a_cropped_draft_still_writes_version_4() -> None:

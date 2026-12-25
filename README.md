@@ -262,7 +262,9 @@ uv run ffscan doc process back-*.png front-*.png --out ~/Documents/Scans --ocr o
   the band it splits, and a mark that crosses it stays whole. If you see one, clean the scanner
   (glass and backing).
   Limits:
-  - a dark streak keeps the strip (ink darkens, so only a lighter line is forgiven); so does a
+  - a dark streak keeps the strip, except a thin grey line from dirt on the glass that runs down
+    the whole band (three pages with one and you are told to clean the glass; the line is not taken
+    out of the pages) and a narrow place where the backing is barely darker; so does a
     light line 0.7 mm wide or more, a light streak over under 90% of the band's rows, one that
     leans across the band (3 degrees moves it 0.6 mm), and, at the top, a band under 3 mm tall;
     a streak with its blurred edge may be a little wider than 0.3 mm (up to about 0.4 to 0.5 mm,
@@ -357,6 +359,11 @@ uv run ffscan doc process back-*.png front-*.png --out ~/Documents/Scans --ocr o
   hole is found further: as measured, up to 2.5 mm for a staple hole of 1.8 mm and up to 3.5 mm for
   a punched hole of 6 mm. A page is blank when it has no counted mark, or when every counted mark is
   a hole; any other mark keeps the page as before.
+- A back with nothing on it but toner that rubbed off the facing sheet is left out as blank too: the
+  facing print, mirrored, must cover all of it, spread over at least 50 mm of the page. So is one
+  whose staple holes the feeder moved a little further. A note on such a back keeps the page, except
+  that a single small mark lying exactly on that print can be missed: look at the blank pages in the
+  review when that matters (click one to bring it back).
 - Pages are paired in order, 1+2, 3+4 and so on, as the two sides of sheets. `doc scan` pairs the
   pages it scans unless `--simplex`, and `doc process` pairs the pages it is given unless
   `--simplex`, because raw pages from a duplex scan come in pairs: give it pages that start with a

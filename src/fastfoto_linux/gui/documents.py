@@ -24,6 +24,7 @@ class DocumentItem:
     ocr: OcrStatus
     ocr_detail: str = ""
     removed: tuple[int, ...] = ()
+    glass_lines: tuple[int, ...] = ()
 
     @property
     def file_name(self) -> str:
@@ -53,6 +54,14 @@ class DocumentItem:
         return f"Pages you removed: {', '.join(map(str, self.removed))}"
 
     @property
+    def glass_text(self) -> str:
+        """What to do about a line that dirt on the scanner's glass drew on pages, or empty."""
+        if not self.glass_lines:
+            return ""
+        pages = ", ".join(map(str, self.glass_lines))
+        return f"Clean the scanner's glass: it draws a line on pages {pages}"
+
+    @property
     def ocr_warning(self) -> bool:
         """True when searchable text was wanted and could not be added."""
         return self.ocr in _OCR_PROBLEMS
@@ -78,6 +87,7 @@ def items_from_document(result: DocumentResult) -> tuple[DocumentItem, ...]:
             ocr=part.ocr.status,
             ocr_detail=part.ocr.detail,
             removed=result.removed if first else (),
+            glass_lines=result.glass_lines if first else (),
         )
         for first, part in ((index == 0, p) for index, p in enumerate(result.parts))
     )

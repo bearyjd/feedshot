@@ -113,7 +113,7 @@ class _Tone:
 
 
 @dataclass(frozen=True)
-class _Shape:
+class Hole:
     """The dark pixels of a mark, cropped to their box, where the box's top left corner lies in
     the pixels of its page, and how dark they are."""
 
@@ -168,7 +168,7 @@ def _could_be_hole(mark: Mark, page: LoadedPage) -> bool:
     return _mm(longer, page.dpi) <= HOLE_MAX_MM and _mm(edge, page.dpi) <= EDGE_ZONE_MM
 
 
-def _shape_of(page: LoadedPage, mark: Mark) -> _Shape | None:
+def _shape_of(page: LoadedPage, mark: Mark) -> Hole | None:
     """The whole dark shape of a mark: the dark connected pixels (``HOLE_TONE``) that meet its
     box, cropped to their own bounding box. The box is only where the shape is found: the blank
     margin clips it, and a hole that straddles the margin goes on beyond it. None when the box
@@ -196,7 +196,7 @@ def _shape_of(page: LoadedPage, mark: Mark) -> _Shape | None:
     tone = _tone_of(region, joined)
     if not _hole_sized(whole.shape, int(whole.sum()), page.dpi) or not tone.is_hole_grey:
         return None
-    return _Shape(whole, left + first_column, top + first_row, tone)
+    return Hole(whole, left + first_column, top + first_row, tone)
 
 
 def _frame_width(side: Trimmed) -> int:
@@ -210,7 +210,7 @@ def _comparable(side: Trimmed, partner: Trimmed) -> bool:
     return abs(_frame_width(side) - _frame_width(partner)) <= mm_to_px(SHIFT_MM, side.page.dpi)
 
 
-def _mirrored(shape: _Shape, side: Trimmed, partner: Trimmed) -> _Key:
+def _mirrored(shape: Hole, side: Trimmed, partner: Trimmed) -> _Key:
     """Where the top left corner of ``shape`` lies in the pixels of the partner once the frame
     is flipped left to right: x becomes the frame width less x (less the shape's own width, for
     its corner), y stays; each side's trim offsets are added back and taken off again."""
@@ -237,7 +237,7 @@ def _same_size(first: tuple[int, int], second: tuple[int, int]) -> bool:
     return all(max(a, b) <= SIZE_RATIO * min(a, b) for a, b in zip(first, second, strict=True))
 
 
-def _could_explain(shape: _Shape, box: tuple[int, int], dark: int, dpi: int) -> bool:
+def _could_explain(shape: Hole, box: tuple[int, int], dark: int, dpi: int) -> bool:
     """Whether a dark shape on the other side, with a ``box`` (height, width) of ``dark`` pixels,
     is a hole's size and the size of ``shape`` (the hole it would be the other end of)."""
     return _hole_sized(box, dark, dpi) and _same_size(shape.sides, tuple(sorted(box)))
@@ -260,7 +260,7 @@ class _Match:
     offset: _Offset
 
 
-def _counterpart(shape: _Shape, side: Trimmed, partner: Trimmed, taken: set[_Key]) -> _Match | None:
+def _counterpart(shape: Hole, side: Trimmed, partner: Trimmed, taken: set[_Key]) -> _Match | None:
     """The dark shape on the partner's side that matches ``shape`` at the mirrored spot (the same
     size, the same grey and overlapping it) and has not explained another mark yet, the best
     overlap first; None when there is none."""
@@ -345,3 +345,65 @@ def all_are_holes(marks: Sequence[Mark], side: Trimmed, partner: Trimmed) -> boo
     """Whether every mark of ``side`` is a hole through the paper that ``partner``, the other
     side of the same sheet, shows too (see the module's text and ``hole_report``)."""
     return hole_report(marks, side, partner).all_matched
+
+
+def hole_shape(page: LoadedPage, mark: Mark) -> Hole | None:
+    """The whole shape of ``mark`` when it is a hole by its size, shape, grey and place, whatever
+    the other side shows; None when it is not."""
+    return _shape_of(page, mark) if _could_be_hole(mark, page) else None
+
+
+def counterpart_exists(shape: Hole, side: Trimmed, partner: Trimmed) -> bool:
+    """Whether ``partner``, the other side of the sheet, shows the hole ``shape`` of ``side``."""
+    return _comparable(side, partner) and _counterpart(shape, side, partner, set()) is not None
+
+
+def same_spot(
+    shape: Hole, side: Trimmed, other: Hole, other_side: Trimmed, within_mm: float
+) -> bool:
+    """Whether two holes on the same side of two sheets are one hole of the stack: the same size
+    and grey, their centres within ``within_mm`` of each other in the scanner's frame."""
+    dpi = side.page.dpi
+    if not _same_size(shape.sides, other.sides) or not shape.tone.matches(other.tone):
+        return False
+    height, width = shape.mask.shape
+    other_height, other_width = other.mask.shape
+    dx = shape.x + side.left + width / 2 - (other.x + other_side.left + other_width / 2)
+    dy = shape.y + side.top + height / 2 - (other.y + other_side.top + other_height / 2)
+    return max(abs(dx), abs(dy)) <= mm_to_px(within_mm, dpi)
+
+
+def share_one_shift(
+    shapes: Sequence[Hole],
+    side: Trimmed,
+    found: Sequence[Hole],
+    partner: Trimmed,
+    within_mm: float,
+) -> bool:
+    """Whether two or more holes of ``side`` are all among ``found``, the holes of ``partner``,
+    the other side of the sheet, off their mirrored spots by one and the same shift of at most
+    ``within_mm`` (the same to ``OFFSET_SPREAD_MM``), each of the same size and grey as its own
+    counterpart. A lone hole has no second one to confirm a shift."""
+    if len(shapes) < HOLES_TO_COMPARE or not _comparable(side, partner):
+        return False
+    dpi = side.page.dpi
+    limit, spread = within_mm * dpi / MM_PER_INCH, OFFSET_SPREAD_MM * dpi / MM_PER_INCH
+    offsets: list[list[_Offset]] = []
+    for shape in shapes:
+        x, y = _mirrored(shape, side, partner)
+        height, width = shape.mask.shape
+        near = []
+        for other in found:
+            dx = other.x + other.mask.shape[1] / 2 - (x + width / 2)
+            dy = other.y + other.mask.shape[0] / 2 - (y + height / 2)
+            alike = _same_size(shape.sides, other.sides) and shape.tone.matches(other.tone)
+            if alike and max(abs(dx), abs(dy)) <= limit:
+                near.append((dx, dy))
+        offsets.append(near)
+    return any(
+        all(
+            any(max(abs(dx - x), abs(dy - y)) <= spread for x, y in others)
+            for others in offsets[1:]
+        )
+        for dx, dy in offsets[0]
+    )

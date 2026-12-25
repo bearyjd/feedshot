@@ -113,6 +113,10 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - The File size hint no longer says the photo editor cannot open Lossless (PNG) files.
 - The Documents form is no longer cut off on the right at common window sizes, the default one
   included: the "Choose…" folder button is visible again and "Hide languages" can be clicked.
+- Blank backs are left out when they hold only toner rubbed off the facing sheet, or staple holes
+  that the feeder moved. They can be brought back in the review.
+- The grey strip below the paper is cut when dirt on the scanner's glass draws a line through it, and
+  you are told to clean the glass when several pages have the line.
 - `ffscan library` no longer misses an orientation written in unusual XMP, which could leave a photo
   with two orientations that disagree (#103).
 - The review banner no longer shows file system paths when a file cannot be read or written (#102).

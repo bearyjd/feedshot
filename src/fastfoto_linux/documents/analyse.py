@@ -5,8 +5,10 @@ pages are then worked on a sheet at a time (two pages of a duplex document, one 
 through the paper is told from a mark by the sheet's other side). Of each page the draft keeps
 the verdict, the trim box and, for a page that stays, its encoded bytes. With ``keep_blank`` no
 page is judged (the judging is the longest part of the work, and every page stays). The pixels
-are gone when the sheet is done, so a document never holds more than a sheet decoded. A cancel is
-honoured before each page, in the checks as well as in the processing.
+are gone when the sheet is done, so a document never holds more than a sheet decoded. Last, a kept
+back with few marks, or marks that seem to come from another sheet, is read again beside the sheets
+next to it, and left out when they explain all of it (see ``ghosts``; at most three sheets held).
+A cancel is honoured before each page, in the checks as well as in the processing.
 """
 
 import logging
@@ -14,11 +16,12 @@ import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from fastfoto_linux.documents.assess import PageAssessment, assess_page
+from fastfoto_linux.documents.assess import MAX_BOXES, PageAssessment, assess_page
 from fastfoto_linux.documents.auto_colour import ColourDecision, classify_colour, resolve_colour
-from fastfoto_linux.documents.draft import DocumentDraft, PageAnalysis, TrimBox
+from fastfoto_linux.documents.draft import GLASS_LINE, DocumentDraft, PageAnalysis, TrimBox
 from fastfoto_linux.documents.encode import EncodedPage, encode_page
 from fastfoto_linux.documents.errors import DocumentError, stop_if_cancelled
+from fastfoto_linux.documents.ghosts import without_ghosts
 from fastfoto_linux.documents.inkmap import ink_map
 from fastfoto_linux.documents.loader import inspect_page, load_page
 from fastfoto_linux.documents.neighbours import with_neighbour_flags
@@ -29,7 +32,7 @@ from fastfoto_linux.documents.trim import Trimmed, trim_page
 logger = logging.getLogger(__name__)
 
 SIDES_PER_SHEET = 2
-ANALYSIS_VERSION = 3  # bump when a change makes an old analysis wrong (see ``draft_store``)
+ANALYSIS_VERSION = 4  # bump when a change makes an old analysis wrong (see ``draft_store``)
 
 
 def _load_sheet(
@@ -83,6 +86,7 @@ def _analysis(  # noqa: PLR0913 - the fields of one page
         partner=partner,
         flags=frozenset() if assessment is None else assessment.flags,
         marks=() if assessment is None else assessment.marks,
+        detail=(GLASS_LINE,) if trimmed.glass_line else (),
         thumb=thumb,
         ink=None if assessment is None else ink_map(trimmed),
         encoded=encoded,
@@ -204,8 +208,20 @@ def analyse_document(  # noqa: PLR0913 - the hooks are the interface
                 thumbs=thumbs,
             )
         )
+    settled = with_neighbour_flags(analysed)
+    if settings.duplex and not settings.keep_blank:
+        settled = without_ghosts(
+            settled,
+            lambda number: trim_page(
+                load_page(pages[number - 1], fallback_dpi=settings.fallback_dpi)
+            ),
+            MAX_BOXES,
+            lambda number: stop_if_cancelled(
+                cancel, f"page {number} of {len(pages)} was compared with its neighbours"
+            ),
+        )
     return DocumentDraft(
-        pages=tuple(with_neighbour_flags(analysed)),
+        pages=tuple(settled),
         raw_dir=_common_folder(pages),
         duplex=settings.duplex,
         keep_blank=settings.keep_blank,

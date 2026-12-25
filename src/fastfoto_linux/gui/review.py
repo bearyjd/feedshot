@@ -14,6 +14,7 @@ from fastfoto_linux.documents.draft import (
     Flag,
     PageAnalysis,
     PageEdit,
+    glass_line_pages,
     sorted_flags,
 )
 from fastfoto_linux.documents.draft_store import THUMBS_DIR
@@ -116,6 +117,7 @@ class ReviewItem:
     deskew_text: str = ""
 
 
+GLASS_TEXT = "a line on many pages: clean the scanner's glass"
 CROP_TEXT = "Cropped by hand"
 MODE_LABELS = {"colour": "Colour", "grey": "Grey", "bw": "Black and white"}
 REASON_LABELS = {
@@ -281,4 +283,5 @@ def review_summary(state: ReviewState) -> str:
     removed = sum(not draft.is_included(page) for page in draft.pages)
     flagged = sum(bool(page.flags) for page in draft.pages)
     pdfs = "PDF" if count == 1 else "PDFs"
-    return f"{len(draft.pages)} pages → {count} {pdfs} · {removed} removed · {flagged} to check"
+    summary = f"{len(draft.pages)} pages → {count} {pdfs} · {removed} removed · {flagged} to check"
+    return f"{summary} · {GLASS_TEXT}" if glass_line_pages(draft) else summary

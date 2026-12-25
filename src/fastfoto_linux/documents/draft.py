@@ -60,7 +60,8 @@ class TrimBox:
 class Flag(StrEnum):
     """Why a verdict is what it is, for a reviewer. A flag explains; it never drops or keeps a
     page. A flag is a hint to look at the page, never a verdict. The first six come with a page
-    that stays, the last two with a page left out."""
+    that stays, the last two with a page left out; ``SET_OFF`` alone comes with a page left out
+    whose every mark was matched to the facing print (see ``set_off``)."""
 
     FEW_MARKS = "few_marks"  # at most 3 marks, under 2 cm2 of them: a signature, a stray mark
     EDGE_ONLY = "edge_only"  # every mark lies near an edge of the page
@@ -144,6 +145,8 @@ class PageAnalysis:
         return text + "".join(f" {name}" for name in self.detail)
 
 
+GLASS_LINE = "glass_line"  # the word in ``detail``: dirt on the glass drew a line down the page
+GLASS_PAGES_MIN = 3  # this many pages of one side have the line before the user is told
 QUARTER_TURNS = 4  # a page turned four quarter turns is back where it was
 
 
@@ -244,3 +247,14 @@ class OutputPart:
 
     pages: tuple[tuple[PageAnalysis, int], ...]
     name: str | None = None
+
+
+def glass_line_pages(draft: DocumentDraft) -> tuple[int, ...]:
+    """The raw numbers of the pages with a line from dirt on the scanner's glass, when at least
+    ``GLASS_PAGES_MIN`` pages of one side have it (each side has a glass of its own); else none."""
+    sides: dict[bool, list[int]] = {False: [], True: []}
+    for page in draft.pages:
+        if GLASS_LINE in page.detail:
+            sides[page.partner is not None and page.partner < page.number].append(page.number)
+    told = [number for side in sides.values() if len(side) >= GLASS_PAGES_MIN for number in side]
+    return tuple(sorted(told))
