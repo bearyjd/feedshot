@@ -14,7 +14,7 @@ from PySide6.QtTest import QTest
 
 from fastfoto_linux.photo_edits import PhotoTone
 from tests.gui.qt import test_qml
-from tests.gui.qt.qt_helpers import child, invoke, settle, wait_until
+from tests.gui.qt.qt_helpers import child, click, invoke, settle, wait_until
 from tests.gui.qt.test_photo_edit_view import open_editor
 
 open_window = test_qml.open_window
@@ -121,9 +121,19 @@ def test_real_reset_adjustments_button_changes_draft_and_undo_keeps_eyes(
     assert warnings == []
 
 
-def test_real_photo_entry_reads_edit_photo(make_bridge, out):
-    _bridge, view, _worker = open_editor(make_bridge, out)
+def test_real_photo_entry_reads_edit_photo(make_bridge, open_window, out):
+    bridge, view, _worker = open_editor(make_bridge, out)
     assert view.close()
+    window, _warnings = open_window(bridge)
+    settle()
+    entry = child(window, "editPhotoButton")
+    assert entry.property("text") == "Edit photo"
+    assert entry.property("visible") and entry.property("enabled")
+    click(entry)
+    assert view.active
+
+
+def test_the_photo_cell_loads_on_its_own(make_bridge, out):
     engine = QQmlEngine()
     path = Path(__file__).resolve().parents[3] / "src/fastfoto_linux/gui/qml/PhotoCell.qml"
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(path)))
@@ -139,18 +149,13 @@ def test_real_photo_entry_reads_edit_photo(make_bridge, out):
             unprocessed=False,
             reason="",
             backOnly=False,
-            editReview=view,
-            photoRow=0,
-            reviewEligible=True,
             width=400.0,
             height=400.0,
         )
     )
     assert cell is not None
     try:
-        entry = child(cell, "reviewRedEyesButton")
-        assert entry.property("text") == "Edit photo"
-        assert entry.property("enabled")
+        assert not child(cell, "unprocessedBadge").property("visible")
     finally:
         cell.deleteLater()
         engine.deleteLater()

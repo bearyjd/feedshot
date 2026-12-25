@@ -79,8 +79,8 @@ def test_a_supported_binding_passes() -> None:
 
 
 def test_a_literal_colour_instead_of_the_hint_is_a_failure() -> None:
-    """The mutation Codex found: the hint of ReviewPage.qml replaced by white."""
-    assert problems('Label { color: "#ffffff" }', "ReviewPage.qml")
+    """The mutation Codex found: the hint of ReviewPanel.qml replaced by white."""
+    assert problems('Label { color: "#ffffff" }', "ReviewPanel.qml")
     assert problems("Label { color: 'white' }")
 
 
@@ -138,7 +138,7 @@ def test_a_binding_the_scan_cannot_read_is_a_failure_not_skipped(source: str) ->
 def test_the_allow_list_is_keyed_by_file_and_exact_expression() -> None:
     literal = 'Rectangle { border.color: "#ffffff" }'
     assert problems(literal, "PhotoEditCanvas.qml") == []
-    assert problems(literal, "ReviewPage.qml")
+    assert problems(literal, "ReviewPanel.qml")
     assert problems('Rectangle { border.color: "#fffffe" }', "PhotoEditCanvas.qml")
 
 
@@ -201,7 +201,7 @@ def test_block_after_finds_the_body_at_any_indentation() -> None:
     assert "b" in block_after("highlight: Rectangle { a { } b }", "highlight: Rectangle")
 
 
-@pytest.mark.parametrize("file_name", ["ResultsView.qml", "DocumentsView.qml"])
+@pytest.mark.parametrize("file_name", ["PhotoStrip.qml", "DocumentsView.qml"])
 def test_the_keyboard_position_in_a_list_is_outlined_not_only_tinted(file_name: str) -> None:
     block = block_after(read(file_name), r"highlight:\s*Rectangle")
     width = re.search(r"border\.width:\s*(\d+)", block)

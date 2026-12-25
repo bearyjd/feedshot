@@ -36,10 +36,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open a past scan…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Scanning</source>
         <translation type="unfinished"></translation>
     </message>
@@ -61,6 +57,42 @@
     </message>
     <message>
         <source>Black and white</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>both sides</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>one side</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>searchable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide the settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change the settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save by itself when no page needs checking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -160,10 +192,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open a past scan</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Choose the folder for the documents</source>
         <translation type="unfinished"></translation>
     </message>
@@ -175,7 +203,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Review again</source>
+        <source>Edit pages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -202,14 +230,6 @@
         <source>Open %1</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>No documents yet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load the pages in the feeder, check the settings and press Scan. The PDF appears here when it is made.</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>FormPanel</name>
@@ -231,6 +251,26 @@
     </message>
     <message>
         <source>Album:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>backs with writing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>all backs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no backs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>faded colour restored</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>red eyes removed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -267,6 +307,22 @@
     </message>
     <message>
         <source>Notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide the settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change the settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -460,6 +516,105 @@
     </message>
 </context>
 <context>
+    <name>PageView</name>
+    <message>
+        <source>Rotate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rotate clockwise (R)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start a new PDF at this page (S)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move earlier (Ctrl+Up)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move later (Ctrl+Down)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset crop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Straighten</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Straightening removes this page&apos;s crop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Undo straighten</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Preview view</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Source preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drag a rectangle on the page to keep only that area. The page is not analysed again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The crop must be at least 5 mm on each side.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove specks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paper cleanup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Actual pixels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click the page to inspect that spot at actual pixels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Crop area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drag a rectangle, or use the arrow keys to move it and Shift with the arrow keys to resize it. Enter applies the crop and Escape cancels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Working</source>
+        <translation type="unfinished">Wird bearbeitet</translation>
+    </message>
+</context>
+<context>
     <name>PhotoCell</name>
     <message>
         <source>%1, not processed: %2</source>
@@ -475,10 +630,6 @@
     </message>
     <message>
         <source>back</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Edit photo</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -815,6 +966,13 @@
     </message>
 </context>
 <context>
+    <name>PhotoStrip</name>
+    <message>
+        <source>Scanned photos</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PhotoToneControls</name>
     <message>
         <source>Brightness</source>
@@ -842,6 +1000,45 @@
     </message>
 </context>
 <context>
+    <name>PhotoView</name>
+    <message>
+        <source>Edit photo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show enhanced copies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open saved photo edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not processed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No photos yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load photos in the feeder, check the settings and press Scan. Each photo appears here as it is saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Photo edit recipes (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PhotoWhiteBalanceControls</name>
     <message>
         <source>Presets</source>
@@ -861,104 +1058,6 @@
     </message>
 </context>
 <context>
-    <name>PreviewDialog</name>
-    <message>
-        <source>Page %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Source</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Preview view</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Source preview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Crop</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Reset crop</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Drag a rectangle on the page to keep only that area. The page is not analysed again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The crop must be at least 5 mm on each side.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove specks</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paper cleanup</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Actual pixels</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Click the page to inspect that spot at actual pixels.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Crop area</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Drag a rectangle, or use the arrow keys to move it and Shift with the arrow keys to resize it. Enter applies the crop and Escape cancels.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Working</source>
-        <translation type="unfinished">Wird bearbeitet</translation>
-    </message>
-</context>
-<context>
-    <name>ResultsView</name>
-    <message>
-        <source>Show enhanced copies</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open saved photo edit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Scanned photos</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No photos yet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load photos in the feeder, check the settings and press Scan. Each photo appears here as it is saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Photo edit recipes (*.json)</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>ReviewCell</name>
     <message>
         <source>Page %1, %2</source>
@@ -973,23 +1072,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Page %1 · New PDF %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Page %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Source preview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Keep</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Blank, click Keep to restore</source>
+        <source>New PDF %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -997,39 +1080,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blank</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cropped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rotate</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rotate clockwise</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Split</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Start new PDF</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Preview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Move earlier</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Move later</source>
+        <source>Left out because it is blank. Drag to move.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1038,13 +1105,25 @@
     </message>
 </context>
 <context>
-    <name>ReviewPage</name>
+    <name>ReviewPanel</name>
     <message>
-        <source>Review documents</source>
+        <source>Name of PDF %1 (pages: %2):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Only pages to check</source>
+        <source>Name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Document name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide page settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page settings…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1080,7 +1159,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Paper cleanup:</source>
+        <source>Paper cleanup of this page:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1096,47 +1175,34 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Paper cleanup for the document</source>
+        <source>Selected page paper cleanup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Selected page paper cleanup</source>
+        <source>Paper cleanup of the document:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paper cleanup for the document</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove specks for the document</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>ReviewStrip</name>
     <message>
-        <source>Straighten page</source>
+        <source>Only to check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Undo straighten</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Straightening removes this page&apos;s crop.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>PDF %1 · %2 pages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Document name</source>
+        <source>Only pages to check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Document pages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save PDFs</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1148,6 +1214,18 @@
     </message>
     <message>
         <source>Scan photos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a past scan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Look for the scanner again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a past scan…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1172,6 +1250,22 @@
     </message>
     <message>
         <source>Result</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The pages appear here when the scan is done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ready for the next document</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No documents yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load the pages in the feeder, check the settings and press Scan. The pages appear here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1203,8 +1297,76 @@
         <translation>Wird bearbeitet</translation>
     </message>
     <message>
+        <source>Page %1: %2. Keep it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page %1 is kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page %1 is blank, so it is left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page %1 is removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove the page from the PDF (Delete)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep the page in the PDF (K)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scanning…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saving…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Working…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelling…</source>
+        <translation type="unfinished">Abbruch läuft …</translation>
+    </message>
+    <message>
+        <source>Scan next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save %1 PDFs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save PDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Close without saving</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The scan and your changes are kept. Open a past scan brings them back.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Scan</source>

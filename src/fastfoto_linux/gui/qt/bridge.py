@@ -304,7 +304,10 @@ class Bridge(QObject):
 
     @Property(bool, notify=changed)
     def busy(self) -> bool:
-        return self.controller.busy or self._worker.busy
+        """True while a job runs that the user waits for. The page previews of a review are not:
+        one is made for every page looked at, and the controls must not flicker for it."""
+        controller = self.controller
+        return controller.busy or (self._worker.busy and not controller.review.viewable)
 
     @Property(bool, notify=changed)
     def running(self) -> bool:

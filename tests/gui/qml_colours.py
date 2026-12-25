@@ -107,7 +107,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     ("PhotoEditCanvas.qml", "parent.border.color"): (
         "the status symbol takes its marker's outline colour, over the photo"
     ),
-    ("PreviewDialog.qml", 'dialog.cropMode ? Kirigami.Theme.highlightColor : "#ffffff"'): (
+    ("PageView.qml", 'view.cropMode ? Kirigami.Theme.highlightColor : "#ffffff"'): (
         f"crop rectangle outline {_PHOTO}"
     ),
     ("ReviewCell.qml", "Kirigami.Theme.negativeTextColor"): (

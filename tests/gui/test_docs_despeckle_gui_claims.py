@@ -18,7 +18,7 @@ FORM_LABEL = "Remove specks (black and white pages)"
 
 def test_the_readme_names_the_desktop_controls_the_qml_offers() -> None:
     form = words(QML_DIR / "DocumentFormPanel.qml")
-    review = words(QML_DIR / "ReviewPage.qml")
+    review = words(QML_DIR / "ReviewPanel.qml")
     assert f'qsTr("{FORM_LABEL}")' in form
     assert 'qsTr("Remove specks for the document")' in review
     desktop = README.split("## Desktop app (preview)")[1].split("### Flatpak")[0]

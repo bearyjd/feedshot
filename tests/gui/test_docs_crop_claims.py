@@ -8,12 +8,12 @@ from fastfoto_linux.gui.reviewnames import MAX_CROP_PREVIEWS
 from fastfoto_linux.photo_edits.model import MIN_CROP_MM
 
 ROOT = Path(__file__).resolve().parents[2]
-QML = (ROOT / "src" / "fastfoto_linux" / "gui" / "qml" / "PreviewDialog.qml").read_text()
+QML = (ROOT / "src" / "fastfoto_linux" / "gui" / "qml" / "PageView.qml").read_text()
 README = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
 DESIGN = " ".join((ROOT / "docs" / "design" / "documents.md").read_text(encoding="utf-8").split())
 
 
-def test_the_readme_names_the_buttons_the_dialog_has() -> None:
+def test_the_readme_names_the_buttons_the_page_view_has() -> None:
     for label in ("Crop", "Reset crop"):
         assert f'text: qsTr("{label}")' in QML
     assert "**Reset crop**" in README

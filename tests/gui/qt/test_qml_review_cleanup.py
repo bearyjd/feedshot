@@ -21,7 +21,7 @@ from fastfoto_linux.gui.review import ReviewState
 from fastfoto_linux.gui.reviewjobs import PreviewCompletion
 from fastfoto_linux.session import DocumentSessionResult
 from tests.gui.qt import test_qml_documents, test_qml_review_window
-from tests.gui.qt.qt_helpers import child, click, invoke, settle, wait_until
+from tests.gui.qt.qt_helpers import child, click, settle, wait_until
 
 pytestmark = pytest.mark.usefixtures("kirigami", "ocrmypdf_comes_with_the_app")
 
@@ -69,8 +69,7 @@ def draft_of(bridge):
 
 def open_output_preview(window, bridge, worker):
     """Open page 1's dialog, switch it to the output view and return the request sent."""
-    invoke(child(window, "reviewGrid"), "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
+    settle()
     choose(child(window, "reviewPreviewViewBox"), 1)
     request = worker.calls[-1][1][0]
     assert request.view == "output"
@@ -255,8 +254,7 @@ def test_a_black_and_white_page_never_offers_the_switch(cleanup_window):
     choose(child(window, "reviewDocumentCleanupBox"), 2)
     child(window, "reviewGrid").setProperty("currentIndex", 2)
     bridge.review.focus(3)
-    invoke(child(window, "reviewGrid"), "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
+    settle()
     choose(child(window, "reviewPreviewViewBox"), 1)
     assert worker.calls[-1][1][0].number == 3
     assert not child(window, "reviewPreviewCleanupSwitch").property("enabled")
@@ -393,8 +391,7 @@ def test_a_second_spot_replaces_the_first_crop_in_the_same_file(cleanup_window):
 
 def test_the_dialog_for_the_source_view_hides_the_cleanup_controls(cleanup_window):
     window, _bridge, _worker, _source, _warnings = cleanup_window
-    invoke(child(window, "reviewGrid"), "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
+    settle()
     for name in (
         "reviewPreviewCleanupSwitch",
         "reviewPreviewActualSwitch",

@@ -201,6 +201,33 @@ def test_save_and_back_wait_for_the_running_preview_by_themselves(out, monkeypat
         assert page.controller.state is State.CHECKING
 
 
+def saved_page_loading(out, monkeypatch):
+    """A saved scan, one page of which is just being loaded for the large view."""
+    side, page = scanned(out, pages(out), monkeypatch)
+    page.controller.on_finished(clean_document(out))
+    side.preview(3)
+    page.worker.busy = True
+    return side, page
+
+
+def test_scan_next_waits_for_the_page_being_loaded_by_itself(out, monkeypatch):
+    side, page = saved_page_loading(out, monkeypatch)
+    assert page.controller.can_scan
+    page.controller.start_scan()
+    page.controller.start_scan()  # an impatient second press asks for nothing more
+    assert page.controller.state is State.DONE
+    page.worker.busy = False
+    side.preview_ready((side.state.draft, 3, None, ""))
+    assert page.controller.state is State.SCANNING
+
+
+def test_a_page_loaded_without_a_press_starts_no_scan(out, monkeypatch):
+    side, page = saved_page_loading(out, monkeypatch)
+    page.worker.busy = False
+    side.preview_ready((side.state.draft, 3, None, ""))
+    assert page.controller.state is State.DONE
+
+
 def test_save_is_still_refused_while_another_job_runs(out, monkeypatch):
     side, page = scanned(out, pages(out, 3), monkeypatch)
     page.worker.busy = True

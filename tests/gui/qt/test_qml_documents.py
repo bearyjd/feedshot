@@ -36,11 +36,16 @@ pytestmark = pytest.mark.usefixtures("kirigami", "ocrmypdf_comes_with_the_app")
 def open_window(messages: list[str]) -> Iterator[Callable[[Any], tuple[Any, list[str]]]]:
     opened: list[tuple[Any, Any]] = []
 
-    def open_(bridge: Any) -> tuple[Any, list[str]]:
+    def open_(bridge: Any, *, settings: bool = True) -> tuple[Any, list[str]]:
         engine, warnings = create_engine(bridge)
         assert engine.rootObjects(), f"the window did not load: {warnings}"
         window = engine.rootObjects()[0]
         opened.append((engine, window))
+        settle()
+        if settings:  # most tests are about the settings, which are folded away at first
+            for form in ("photosForm", "documentsForm"):
+                child(window, form).setProperty("settingsShown", True)
+            settle()
         return window, warnings
 
     yield open_
@@ -198,9 +203,14 @@ def test_the_switch_cannot_be_used_while_a_scan_runs(
 
 def test_each_mode_shows_its_own_results_area(make_doc_bridge: Any, open_window: Any) -> None:
     bridge = make_doc_bridge()
-    window, _ = open_window(bridge)
-    assert shown(window, "documentsList") and not shown(window, "photosGrid")
-    assert shown(window, "documentsPlaceholder")
+    window, _ = open_window(bridge, settings=False)
+    assert shown(window, "documentsPlaceholder") and not shown(window, "photosGrid")
+    assert not shown(window, "documentsList"), "no list before there is a PDF"
+    ready(bridge)
+    bridge.startScan()
+    wait_until(lambda: bridge.state == "done", "the scan to end")
+    settle()
+    assert shown(window, "documentsList")
     bridge.setMode("photos")
     settle()
     assert shown(window, "photosGrid") and not shown(window, "documentsList")
@@ -349,7 +359,7 @@ def test_a_finished_scan_lists_the_pdf_with_its_details(
     wait_until(lambda: bridge.state == "done", "the scan to end")
     settle()
     assert child(window, "documentsList").property("count") == 1
-    assert not shown(window, "documentsPlaceholder")
+    assert shown(window, "documentsList"), "the scan folded the settings away"
     assert child(window, "documentsHeading").property("text") == "Documents (1)"
     assert in_row(window, "documentFileName").property("text") == "Document_0001.pdf"
     assert in_row(window, "documentPages").property("text") == "3 pages"
@@ -406,7 +416,7 @@ def test_the_open_folder_button_opens_the_output_folder_in_documents_mode_too(
 ) -> None:
     bridge = make_doc_bridge()
     window, _ = open_window(bridge)
-    button = child(window, "openFolderButton")
+    button = child(window, "openDocumentsFolderButton")
     assert button.property("enabled") is True
     assert bridge.outputUrl == out.as_uri()
 

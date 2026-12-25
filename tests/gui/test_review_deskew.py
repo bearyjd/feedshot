@@ -32,6 +32,7 @@ def answer(side, number=1, status=ESTIMATED, tenths=41):
 def started(out):
     """A review of three pages with a fake worker that records the estimates it was asked for."""
     side, page = opened(out)
+    side.edit("focused", 1)  # the review opens on page 3, the one to check
     calls = []
     page.worker.estimate_page = lambda *args: calls.append(args)
     return side, page, calls

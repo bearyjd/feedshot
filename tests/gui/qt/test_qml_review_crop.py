@@ -33,8 +33,7 @@ def crop_of(bridge, number=1):
 def source_preview(review_window):
     """The preview dialog of page 1, its source preview delivered (a 100 x 200 px page, 300 dpi)."""
     window, bridge, worker, source, warnings = review_window
-    invoke(child(window, "reviewGrid"), "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
+    settle()
     preview = source.raw_dir / "previews" / "page-0001.jpg"
     preview.parent.mkdir(exist_ok=True)
     Image.new("RGB", (40, 80), "white").save(preview)
@@ -157,7 +156,7 @@ def test_the_keys_move_the_rectangle_enter_applies_and_escape_cancels(source_pre
     settle()
     assert crop_of(bridge) == first
     assert not child(window, "reviewCropHint").property("visible")
-    assert child(window, "reviewPreviewDialog").property("visible")
+    assert child(window, "reviewPageView").property("visible")
 
 
 def test_shift_arrows_resize_and_the_minimum_is_reported(source_preview):
@@ -192,7 +191,7 @@ def test_the_starting_rectangle_of_a_turned_cropped_page_is_the_stored_crop(sour
     window, bridge, _worker, _source, _warnings = source_preview
     bridge.review.setCrop(1, 2000, 1000, 8000, 6000)
     bridge.review.rotate(1, 1)
-    child(window, "reviewPreviewDialog").setProperty("turns", 1)
+    child(window, "reviewPageView").setProperty("turns", 1)
     settle()
     assert child(window, "reviewPreviewFrame").property("rotation") == 90
     first = crop_of(bridge)
@@ -232,7 +231,7 @@ def test_escape_cancels_the_crop_from_a_button_and_leaves_the_dialog_open(source
     QTest.keyClick(window, Qt.Key.Key_Escape)
     settle()
     assert not child(window, "reviewCropHint").property("visible")
-    assert child(window, "reviewPreviewDialog").property("visible")
+    assert child(window, "reviewPageView").property("visible")
     assert crop_of(bridge) is None
 
 

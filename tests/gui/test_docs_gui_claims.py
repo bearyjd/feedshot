@@ -67,7 +67,7 @@ def test_the_design_note_words_the_raw_folder_error_as_the_app_does() -> None:
 def test_the_readme_names_paper_cleanup_and_the_presets_the_qml_offers() -> None:
     assert "**Paper cleanup**" in README
     form = (QML_DIR / "DocumentFormPanel.qml").read_text(encoding="utf-8")
-    review = (QML_DIR / "ReviewPage.qml").read_text(encoding="utf-8")
+    review = (QML_DIR / "ReviewPanel.qml").read_text(encoding="utf-8")
     for label in ("Off", "Light", "Strong"):
         assert f'qsTr("{label}")' in form
         assert f'qsTr("{label}")' in review

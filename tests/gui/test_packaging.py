@@ -19,7 +19,8 @@ QML_FILES = (
     "ScanPage.qml",
     "ScannerSettingsPage.qml",
     "FormPanel.qml",
-    "ResultsView.qml",
+    "PhotoStrip.qml",
+    "PhotoView.qml",
     "PhotoCell.qml",
     "PhotoEditCanvas.qml",
     "PhotoEditPage.qml",
@@ -34,9 +35,10 @@ QML_FILES = (
     "ErrorLabel.qml",
     "OcrLanguagePicker.qml",
     "DocumentsView.qml",
-    "ReviewPage.qml",
+    "ReviewPanel.qml",
+    "ReviewStrip.qml",
     "ReviewCell.qml",
-    "PreviewDialog.qml",
+    "PageView.qml",
 )
 QML_DIR = ROOT / "src" / "fastfoto_linux" / "gui" / "qml"
 CI = ROOT / ".github" / "workflows" / "ci.yml"

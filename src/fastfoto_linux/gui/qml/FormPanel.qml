@@ -9,8 +9,38 @@ QQC2.ScrollView {
 
     objectName: "photosForm"
 
+    // What changes with every batch is always there; the rest opens in place with Change.
+    property bool settingsShown: false
+    signal primaryRequested()
+
+    function focusName() {
+        albumField.forceActiveFocus();
+    }
+
+    // The settings in one line, so that nobody opens them just to look.
+    readonly property string settingsText: {
+        const form = bridge.form;
+        const backs = { "auto": qsTr("backs with writing"), "always": qsTr("all backs"), "never": qsTr("no backs") };
+        const words = [qsTr("%1 dpi").arg(form.dpi), backs[form.backs] ?? ""];
+        if (form.restore) words.push(qsTr("faded colour restored"));
+        if (form.redeye) words.push(qsTr("red eyes removed"));
+        return words.join(" · ");
+    }
+
+    // A setting that stops the scan shows itself.
+    readonly property bool settingsWrong: error("output_folder") !== ""
+    onSettingsWrongChanged: if (settingsWrong) settingsShown = true
+    Component.onCompleted: if (settingsWrong) settingsShown = true
+
     // The settings can be changed again once the scan is over.
     readonly property bool editable: !bridge.busy
+
+    // Enter in a field does what the large button at the bottom of the side panel does.
+    function enter(event) {
+        if ((event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter) || event.isAutoRepeat) return;
+        event.accepted = true;
+        panel.primaryRequested();
+    }
 
     function error(field) {
         const message = bridge.errors[field];
@@ -22,39 +52,8 @@ QQC2.ScrollView {
     Kirigami.FormLayout {
         width: panel.availableWidth
 
-        RowLayout {
-            Kirigami.FormData.label: qsTr("Save photos in:")
-            Layout.fillWidth: true
-
-            QQC2.TextField {
-                objectName: "folderField"
-                Layout.fillWidth: true
-                implicitWidth: Kirigami.Units.gridUnit * 10
-                text: bridge.form.output_folder
-                placeholderText: qsTr("Choose a folder")
-                enabled: panel.editable
-                Accessible.name: qsTr("Save photos in")
-                onTextEdited: bridge.setField("output_folder", text)
-                onEditingFinished: bridge.checkDisk()
-            }
-
-            QQC2.Button {
-                objectName: "chooseFolderButton"
-                icon.name: "folder-open"
-                text: qsTr("Choose…")
-                enabled: panel.editable
-                Accessible.name: qsTr("Choose…")
-                onClicked: folderDialog.open()
-            }
-        }
-
-        ErrorLabel {
-            objectName: "folderError"
-            visible: bridge.form.output_folder !== "" && text !== ""
-            text: panel.error("output_folder")
-        }
-
         QQC2.TextField {
+            id: albumField
             objectName: "albumField"
             implicitWidth: Kirigami.Units.gridUnit * 16
             Kirigami.FormData.label: qsTr("Album:")
@@ -64,7 +63,8 @@ QQC2.ScrollView {
             enabled: panel.editable
             Accessible.name: qsTr("Album")
             onTextEdited: bridge.setField("album", text)
-            onEditingFinished: bridge.checkDisk()
+            onEditingFinished: if (!bridge.busy) bridge.checkDisk()  // not when a scan that starts disables it
+            Keys.onPressed: event => panel.enter(event)
         }
 
         ErrorLabel {
@@ -95,6 +95,7 @@ QQC2.ScrollView {
             enabled: panel.editable
             Accessible.name: qsTr("Date")
             onTextEdited: bridge.setField("date", text)
+            Keys.onPressed: event => panel.enter(event)
         }
 
         ErrorLabel {
@@ -112,15 +113,72 @@ QQC2.ScrollView {
             enabled: panel.editable
             Accessible.name: qsTr("Notes")
             onTextEdited: bridge.setField("notes", text)
+            Keys.onPressed: event => panel.enter(event)
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            QQC2.Label {
+                objectName: "photoSettingsLabel"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 9
+                text: panel.settingsText
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+            }
+
+            QQC2.Button {
+                objectName: "photoChangeButton"
+                text: panel.settingsShown ? qsTr("Done") : qsTr("Change…")
+                Accessible.name: panel.settingsShown ? qsTr("Hide the settings") : qsTr("Change the settings")
+                onClicked: panel.settingsShown = !panel.settingsShown
+            }
+        }
+
+        RowLayout {
+            visible: panel.settingsShown
+            Kirigami.FormData.label: qsTr("Save photos in:")
+            Layout.fillWidth: true
+
+            QQC2.TextField {
+                objectName: "folderField"
+                Layout.fillWidth: true
+                implicitWidth: Kirigami.Units.gridUnit * 10
+                text: bridge.form.output_folder
+                placeholderText: qsTr("Choose a folder")
+                enabled: panel.editable
+                Accessible.name: qsTr("Save photos in")
+                onTextEdited: bridge.setField("output_folder", text)
+                onEditingFinished: if (!bridge.busy) bridge.checkDisk()  // not when a scan that starts disables it
+            }
+
+            QQC2.Button {
+                objectName: "chooseFolderButton"
+                icon.name: "folder-open"
+                text: qsTr("Choose…")
+                enabled: panel.editable
+                Accessible.name: qsTr("Choose…")
+                onClicked: folderDialog.open()
+            }
+        }
+
+        ErrorLabel {
+            objectName: "folderError"
+            visible: panel.settingsShown && (bridge.form.output_folder !== "" && text !== "")
+            text: panel.error("output_folder")
         }
 
         Item {
+            visible: panel.settingsShown
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: qsTr("Photos in the feeder")
         }
 
         QQC2.ComboBox {
             objectName: "feedBox"
+            visible: panel.settingsShown
             implicitWidth: Kirigami.Units.gridUnit * 16
             Kirigami.FormData.label: qsTr("Loaded:")
             Layout.fillWidth: true
@@ -144,6 +202,7 @@ QQC2.ScrollView {
 
         QQC2.ComboBox {
             objectName: "backsBox"
+            visible: panel.settingsShown
             implicitWidth: Kirigami.Units.gridUnit * 16
             Kirigami.FormData.label: qsTr("Keep backs:")
             Layout.fillWidth: true
@@ -171,6 +230,7 @@ QQC2.ScrollView {
 
         QQC2.ComboBox {
             objectName: "dpiBox"
+            visible: panel.settingsShown
             implicitWidth: Kirigami.Units.gridUnit * 16
             Kirigami.FormData.label: qsTr("Resolution:")
             Layout.fillWidth: true
@@ -184,6 +244,7 @@ QQC2.ScrollView {
 
         QQC2.ComboBox {
             objectName: "presetBox"
+            visible: panel.settingsShown
             implicitWidth: Kirigami.Units.gridUnit * 16
             Kirigami.FormData.label: qsTr("File size:")
             Layout.fillWidth: true
@@ -216,6 +277,7 @@ QQC2.ScrollView {
 
         QQC2.Label {
             objectName: "presetHint"
+            visible: panel.settingsShown
             Layout.fillWidth: true
             text: qsTr("Small shrinks photos to 2048 pixels; Lossless saves large PNG files.")
             textFormat: Text.PlainText
@@ -224,12 +286,14 @@ QQC2.ScrollView {
         }
 
         Item {
+            visible: panel.settingsShown
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: qsTr("Improve each photo")
         }
 
         FormCheckBox {
             objectName: "orientBox"
+            visible: panel.settingsShown
             text: qsTr("Turn upright by faces")
             checked: bridge.form.orient
             enabled: panel.editable
@@ -238,6 +302,7 @@ QQC2.ScrollView {
 
         FormCheckBox {
             objectName: "restoreBox"
+            visible: panel.settingsShown
             text: qsTr("Restore faded colour")
             checked: bridge.form.restore
             enabled: panel.editable
@@ -246,6 +311,7 @@ QQC2.ScrollView {
 
         FormCheckBox {
             objectName: "redeyeBox"
+            visible: panel.settingsShown
             text: qsTr("Remove red eyes (experimental)")
             checked: bridge.form.redeye
             enabled: panel.editable
@@ -254,6 +320,7 @@ QQC2.ScrollView {
 
         QQC2.Label {
             objectName: "redeyeWarning"
+            visible: panel.settingsShown
             Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 16
             Layout.minimumWidth: 0
@@ -266,12 +333,14 @@ QQC2.ScrollView {
 
         FormCheckBox {
             objectName: "keepOriginalBox"
+            visible: panel.settingsShown
             text: qsTr("Keep the plain original too")
             checked: bridge.form.keep_original
             enabled: panel.editable
             onToggled: bridge.setField("keep_original", checked)
         }
         QQC2.Label {
+            visible: panel.settingsShown
             Layout.fillWidth: true
             text: qsTr("Keep the cropped, upright JPEG for later edits. This is not an untouched scanner master.")
             textFormat: Text.PlainText

@@ -20,7 +20,7 @@ from fastfoto_linux.scanner import recovery
 from fastfoto_linux.scanner.power import PowerReadbackError, PowerWriteUncertainError
 from tests.gui.power_helpers import SCANNER, snapshot
 from tests.gui.qt import test_qml
-from tests.gui.qt.qt_helpers import child, click, invoke, settle, wait_until
+from tests.gui.qt.qt_helpers import child, click, settle, wait_until
 
 pytestmark = pytest.mark.usefixtures("kirigami")
 open_window = test_qml.open_window
@@ -43,7 +43,7 @@ def fake_power(bridge: Any) -> list[Any]:
 
 
 def open_settings(window: Any) -> None:
-    invoke(child(window, "scannerSettingsAction"), "trigger")
+    click(child(window, "scannerSettingsButton"))
     page = child(window, "scannerSettingsPage")
     wait_until(
         lambda: page.property("opacity") >= 0.99 and abs(page.mapToScene(QPointF(0, 0)).x()) < 1,

@@ -28,11 +28,16 @@ pytestmark = pytest.mark.usefixtures("kirigami")
 def open_window(messages: list[str]) -> Iterator[Callable[[Any], tuple[Any, list[str]]]]:
     opened: list[tuple[Any, Any]] = []
 
-    def open_(bridge: Any) -> tuple[Any, list[str]]:
+    def open_(bridge: Any, *, settings: bool = True) -> tuple[Any, list[str]]:
         engine, warnings = create_engine(bridge)
         assert engine.rootObjects(), f"the window did not load: {warnings}"
         window = engine.rootObjects()[0]
         opened.append((engine, window))
+        settle()
+        if settings:  # most tests are about the settings, which are folded away at first
+            for form in ("photosForm", "documentsForm"):
+                child(window, form).setProperty("settingsShown", True)
+            settle()
         return window, warnings
 
     yield open_
@@ -367,7 +372,7 @@ def cells_of(grid: Any) -> list[Any]:
     return [cell for cell in cells if cell is not None]
 
 
-def test_every_photo_cell_is_the_same_size_with_or_without_a_back(
+def test_a_photo_without_a_back_gets_the_whole_width_of_the_strip(
     make_bridge: Any, open_window: Any
 ) -> None:
     bridge = make_bridge()  # the scripted scan gives the first photo a back and the others none
@@ -387,10 +392,9 @@ def test_every_photo_cell_is_the_same_size_with_or_without_a_back(
     wait_until(laid_out, "the three cells")
     cells = cells_of(grid)
     frames = [f for cell in cells for f in named_items(cell, "frontFrame")]
-    assert len({(f.property("width"), f.property("height")) for f in frames}) == 1
-    images = [i for cell in cells for i in named_items(cell, "frontImage")]
-    assert {image.property("width") for image in images} == {frames[0].property("width")}
-    assert {image.property("height") for image in images} == {frames[0].property("height")}
+    with_back, *without = (frame.property("width") for frame in frames)
+    assert without[0] == without[1] > with_back
+    assert len({cell.property("height") for cell in cells}) == 1
 
 
 def rendered_text(banner: QObject) -> str:

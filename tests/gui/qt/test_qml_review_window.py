@@ -57,6 +57,8 @@ def review_window(make_bridge, open_window, out):
     )
     wait_until(lambda: child(window, "reviewGrid").property("count") == 3, "review page")
     settle()
+    bridge.review.focus(1)  # it opens on page 3, the one to check
+    settle()
     assert warnings == [], "initial review page"
     return window, bridge, worker, source, warnings
 
@@ -127,11 +129,9 @@ def test_failed_or_cancelled_save_returns_to_the_grid_with_edits(
 def test_preview_arrives_asynchronously_and_back_reopens_past_folder(review_window, messages):
     window, bridge, worker, source, warnings = review_window
     bridge.review.rotate(1, 1)
-    grid = child(window, "reviewGrid")
-    invoke(grid, "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
+    settle()
     assert worker.names[-1] == "preview"
-    assert child(window, "reviewPreviewDialog").property("title") == "Page 1"
+    assert child(window, "reviewPageView").property("pageNumber") == 1
     preview = source.raw_dir / "previews" / "page-0001.jpg"
     preview.parent.mkdir()
     Image.new("RGB", (40, 60), "white").save(preview)
@@ -139,11 +139,10 @@ def test_preview_arrives_asynchronously_and_back_reopens_past_folder(review_wind
     settle()
     assert child(window, "reviewPreviewImage").property("source").toLocalFile() == str(preview)
     frame = child(window, "reviewPreviewFrame")
-    dialog = child(window, "reviewPreviewDialog")
+    view = child(window, "reviewPageView")
     assert frame.property("rotation") == 90
-    assert frame.width() <= dialog.property("availableHeight")
-    assert frame.height() <= dialog.property("availableWidth")
-    invoke(dialog, "close")
+    assert frame.width() <= view.height()
+    assert frame.height() <= view.width()
     click(child(window, "reviewBackButton"))
     assert not bridge.review.active
     bridge.controller.on_scanner(None)
@@ -190,13 +189,13 @@ def test_failed_flush_rejects_close_and_keeps_the_grid(review_window, monkeypatc
     monkeypatch.setattr(reviewside, "save_draft", lambda *args: None)
 
 
-def test_notifications_and_reopen_keep_one_review_page(review_window, messages):
+def test_the_review_never_opens_another_page_of_the_window(review_window, messages):
     window, bridge, _worker, source, warnings = review_window
 
     def depth():
         return QQmlExpression(qmlContext(window), window, "pageStack.depth").evaluate()[0]
 
-    assert depth() == 2
+    assert depth() == 1
     for number in (1, 3, 1):
         bridge.review.focus(number)
         bridge.review.setFlaggedOnly(True)
@@ -204,7 +203,7 @@ def test_notifications_and_reopen_keep_one_review_page(review_window, messages):
     bridge.review.setPartName(1, "Letters")
     bridge.review.rotate(3, 1)
     settle()
-    assert depth() == 2
+    assert depth() == 1
     click(child(window, "reviewBackButton"))
     settle()
     assert depth() == 1
@@ -212,7 +211,7 @@ def test_notifications_and_reopen_keep_one_review_page(review_window, messages):
     bridge.review.openFolder(QUrl.fromLocalFile(str(source.raw_dir)))
     bridge.controller.on_finished(DocumentSessionResult(draft=source, raw_dir=source.raw_dir))
     settle()
-    assert depth() == 2
+    assert depth() == 1
     assert warnings == []
     assert messages == []
 
@@ -237,43 +236,12 @@ def test_failed_ocr_save_has_no_original_deletion_offer(review_window, out, mess
     assert messages == []
 
 
-@pytest.mark.parametrize("fail", [False, True])
-def test_standard_back_navigation_flushes_or_preserves_review(review_window, monkeypatch, fail):
-    window, bridge, _worker, _source, warnings = review_window
-    saved = []
-
-    def store(*args):
-        if fail:
-            raise OSError("synthetic full disk")
-        saved.append(args[0])
-
-    monkeypatch.setattr(reviewside, "save_draft", store)
-    bridge.review.rotate(3, 1)
-    QTest.keyClick(window, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
-    settle()
-    current = QQmlExpression(qmlContext(window), window, "pageStack.currentIndex").evaluate()[0]
-    if fail:
-        assert bridge.review.active
-        assert current == 1
-        assert bridge.bannerKind == "error"
-    else:
-        assert saved
-        assert not bridge.review.active
-        assert current == 0
-    assert warnings == []
-    monkeypatch.setattr(reviewside, "save_draft", lambda *args: None)
-
-
 def test_preview_failure_dismisses_spinner_and_exposes_error_banner(review_window, messages):
     window, bridge, worker, _source, warnings = review_window
-    grid = child(window, "reviewGrid")
-    invoke(grid, "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
     snapshot = worker.calls[-1][1][0]
-    dialog = child(window, "reviewPreviewDialog")
-    assert dialog.property("visible")
     bridge.controller.review.preview_ready((snapshot, 1, None, "synthetic decode failure"))
-    wait_until(lambda: not dialog.property("visible"), "failed preview to close")
+    settle()
+    assert child(window, "reviewPreviewImage").property("source").isEmpty()
     assert bridge.bannerKind == "error"
     assert "synthetic decode failure" in bridge.bannerText
     assert bridge.review.active

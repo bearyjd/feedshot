@@ -22,12 +22,12 @@ def desktop_section() -> str:
 
 def test_the_readme_names_the_desktop_controls_the_qml_offers() -> None:
     form = words(QML_DIR / "DocumentFormPanel.qml")
-    review = words(QML_DIR / "ReviewPage.qml")
+    review = words(QML_DIR / "PageView.qml")
     assert f'qsTr("{FORM_LABEL}")' in form
-    assert 'qsTr("Straighten page")' in review and 'qsTr("Undo straighten")' in review
+    assert 'text: qsTr("Straighten")' in review and 'qsTr("Undo straighten")' in review
     desktop = desktop_section()
     assert f"**{FORM_LABEL}**" in desktop
-    assert "**Straighten page**" in desktop and "**Undo straighten**" in desktop
+    assert "**Straighten**" in desktop and "**Undo straighten**" in desktop
 
 
 def test_the_readme_says_new_scans_only_and_that_straighten_removes_the_crop() -> None:

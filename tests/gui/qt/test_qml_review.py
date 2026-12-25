@@ -1,4 +1,4 @@
-"""The review screen against its public backend contract, without scans or OCR."""
+"""The parts of the review against their public backend contract, without scans or OCR."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -94,18 +94,20 @@ class Review(QObject):
         self.model = Pages()
         self.calls = []
         self.filtered = False
+        self.focused = 1
         self.part_rows = [
             {"number": 1, "name": "Letters", "pages": 2},
             {"number": 2, "name": "Receipts", "pages": 1},
         ]
 
     active = Property(bool, lambda self: True, notify=changed)
+    viewable = Property(bool, lambda self: True, notify=changed)
     items = Property(QObject, lambda self: self.model, constant=True)
     summary = Property(str, lambda self: "4 pages → 2 PDFs", notify=changed)
     canSave = Property(bool, lambda self: True, notify=changed)
     flaggedCount = Property(int, lambda self: 1, notify=changed)
     flaggedOnly = Property(bool, lambda self: self.filtered, notify=changed)
-    focusNumber = Property(int, lambda self: 1, notify=changed)
+    focusNumber = Property(int, lambda self: self.focused, notify=changed)
     parts = Property("QVariantList", lambda self: self.part_rows, notify=changed)
     previewUrl = Property(str, lambda self: "", notify=changed)
     previewNumber = Property(int, lambda self: 1, notify=changed)
@@ -129,6 +131,16 @@ class Review(QObject):
     @Slot(int)
     def focus(self, number):
         self.calls.append(("focus", number))
+        self.focused = number
+        self.changed.emit()
+
+    @Slot(int)
+    def keep(self, number):
+        self.calls.append(("keep", number))
+
+    @Slot(int)
+    def remove(self, number):
+        self.calls.append(("remove", number))
 
     @Slot(bool)
     def setFlaggedOnly(self, value):
@@ -145,18 +157,10 @@ class Review(QObject):
         self.changed.emit()
         return True
 
-    @Slot(int, result=str)
-    def preview(self, number):
-        self.calls.append(("preview", number))
+    @Slot(int, str, result=str)
+    def previewMode(self, number, view):
+        self.calls.append(("preview", number, view))
         return ""
-
-    @Slot()
-    def save(self):
-        self.calls.append(("save",))
-
-    @Slot()
-    def back(self):
-        self.calls.append(("back",))
 
 
 class Backend(QObject):
@@ -179,10 +183,21 @@ def screen(messages: list[str], tmp_path: Path) -> Iterator[tuple[Any, Review, l
     engine.warnings.connect(lambda values: warnings.extend(v.toString() for v in values))
     engine.rootContext().setContextProperty("bridge", backend)
     harness = f'''import QtQuick
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "{QML.as_uri()}"
 Kirigami.ApplicationWindow {{ visible: true; width: 1000; height: 750
-    pageStack.initialPage: ReviewPage {{}}
+    objectName: "harness"
+    property int primaries: 0
+    RowLayout {{
+        anchors.fill: parent
+        ReviewStrip {{ id: strip; Layout.preferredWidth: 170; Layout.fillHeight: true
+            onPrimaryRequested: ++primaries }}
+        PageView {{ Layout.fillWidth: true; Layout.fillHeight: true; item: strip.selectedItem
+            onMoveRequested: step => strip.moveSelected(step) }}
+        ReviewPanel {{ Layout.preferredWidth: 300; Layout.fillHeight: true
+            item: strip.selectedItem; onPrimaryRequested: ++primaries }}
+    }}
 }}'''
     harness_path = tmp_path / "Harness.qml"
     harness_path.write_text(harness)
@@ -198,23 +213,23 @@ Kirigami.ApplicationWindow {{ visible: true; width: 1000; height: 750
     assert messages == []
 
 
-def test_review_grid_summary_parts_and_buttons(screen):
+def test_review_strip_summary_and_parts(screen):
     window, review, warnings = screen
     assert child(window, "reviewGrid").property("count") == 4
     assert child(window, "reviewSummary").property("text") == "4 pages → 2 PDFs"
     assert child(window, "reviewPartNames").property("count") == 2
-    click(child(window, "reviewSaveButton"))
-    click(child(window, "reviewBackButton"))
-    assert [c for c in review.calls if c[0] != "focus"] == [("save",), ("back",)]
+    assert ("preview", 1, "source") in review.calls, "the selected page is shown large by itself"
     assert warnings == []
 
 
-def test_review_keyboard_edits_and_preview(screen):
+def test_review_keyboard_edits_and_enter(screen):
     window, review, warnings = screen
     grid = child(window, "reviewGrid")
     invoke(grid, "forceActiveFocus")
     for key, modifier in [
         (Qt.Key.Key_Delete, Qt.KeyboardModifier.NoModifier),
+        (Qt.Key.Key_K, Qt.KeyboardModifier.NoModifier),
+        (Qt.Key.Key_Space, Qt.KeyboardModifier.NoModifier),
         (Qt.Key.Key_R, Qt.KeyboardModifier.NoModifier),
         (Qt.Key.Key_R, Qt.KeyboardModifier.ShiftModifier),
         (Qt.Key.Key_S, Qt.KeyboardModifier.NoModifier),
@@ -222,12 +237,14 @@ def test_review_keyboard_edits_and_preview(screen):
         (Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier),
     ]:
         QTest.keyClick(window, key, modifier)
+    assert ("remove", 1) in review.calls
+    assert ("keep", 1) in review.calls
     assert ("toggle", 1) in review.calls
     assert ("rotate", 1, 1) in review.calls
     assert ("rotate", 1, -1) in review.calls
     assert ("split", 1) in review.calls
     assert ("move", 1, 1) in review.calls
-    assert ("preview", 1) in review.calls
+    assert window.property("primaries") == 1
     assert warnings == []
 
 
@@ -258,9 +275,10 @@ def test_part_name_typing_does_not_run_page_shortcuts(screen):
     assert field.property("activeFocus")
     assert field.property("text") == "receipts and reports"
     assert not any(c[0] == "name" for c in review.calls)
-    QTest.keyClick(window, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    assert window.property("primaries") == 1
+    assert QMetaObject.invokeMethod(child(window, "reviewPanel"), "commitPendingName")
     assert ("name", 1, "receipts and reports") in review.calls
-    assert review.calls[-1] == ("save",)
     assert not any(c[0] in {"rotate", "split", "toggle"} for c in review.calls)
     assert warnings == []
 
@@ -279,23 +297,23 @@ def test_filtered_reorder_uses_full_order_position(screen):
     assert warnings == []
 
 
-def test_cell_buttons_keep_rotate_split_and_preview(screen):
+def test_the_page_tools_act_on_the_selected_page(screen):
     window, review, warnings = screen
     grid = child(window, "reviewGrid")
-    row = QMetaObject.invokeMethod(grid, "itemAtIndex", Q_RETURN_ARG(QQuickItem), Q_ARG(int, 1))
-    assert row is not None
-    # The cell's real controls dispatch raw numbers, including a page omitted as blank.
+    grid.setProperty("currentIndex", 1)
+    settle()
+    # The controls dispatch raw numbers, including a page omitted as blank.
     for name in [
-        "reviewKeepButton",
         "reviewRotateButton",
         "reviewSplitButton",
-        "reviewPreviewButton",
+        "reviewMoveLaterButton",
+        "reviewMoveEarlierButton",
     ]:
-        click(child(row, name))
-    assert ("toggle", 2) in review.calls
+        click(child(window, name))
+    assert ("move", 2, 2) in review.calls and ("move", 2, 0) in review.calls
     assert ("rotate", 2, 1) in review.calls
     assert ("split", 2) in review.calls
-    assert ("preview", 2) in review.calls
+    assert ("preview", 2, "source") in review.calls
     assert warnings == []
 
 
@@ -308,7 +326,7 @@ def test_real_drag_handle_gesture_moves_to_the_target_page(screen):
     start = handle.mapToScene(QPointF(handle.width() / 2, handle.height() / 2)).toPoint()
     finish = target.mapToScene(QPointF(target.width() / 2, target.height() / 2)).toPoint()
     QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
-    QTest.mouseMove(window, start + QPoint(30, 0), 50)
+    QTest.mouseMove(window, start + QPoint(0, 30), 50)
     QTest.mouseMove(window, finish, 50)
     QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, finish)
     settle()

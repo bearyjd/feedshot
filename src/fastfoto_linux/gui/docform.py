@@ -54,6 +54,7 @@ class DocumentForm:
     despeckle: bool = False
     deskew: bool = False
     preset: str = ""  # "" is Standard (no preset); else an export preset's name
+    auto_save: bool = True  # save the PDF without a question when no page needs a look
 
 
 DOCUMENT_FIELD_NAMES = tuple(field.name for field in fields(DocumentForm))

@@ -228,7 +228,7 @@ def assert_in_order(chain: list[str], expected: list[str]) -> None:
         position = chain.index(name, position + 1)
 
 
-def test_tab_goes_through_the_photo_form_in_reading_order_to_the_results(
+def test_tab_goes_through_the_photo_window_from_left_to_right(
     make_bridge: Any, open_window: Any
 ) -> None:
     window, _ = open_window(make_bridge())
@@ -238,11 +238,17 @@ def test_tab_goes_through_the_photo_form_in_reading_order_to_the_results(
         chain,
         [
             "documentsModeButton",
-            "folderField",
-            "chooseFolderButton",
+            "scannerChip",
+            "checkAgainButton",
+            "scannerSettingsButton",
+            "photosGrid",
+            "enhancedSwitch",
             "albumField",
             "dateField",
             "notesField",
+            "photoChangeButton",
+            "folderField",
+            "chooseFolderButton",
             "feedBox",
             "backsBox",
             "dpiBox",
@@ -251,10 +257,6 @@ def test_tab_goes_through_the_photo_form_in_reading_order_to_the_results(
             "restoreBox",
             "redeyeBox",
             "keepOriginalBox",
-            "enhancedSwitch",
-            "photosGrid",
-            "scannerChip",
-            "checkAgainButton",
         ],
     )
 
@@ -262,8 +264,21 @@ def test_tab_goes_through_the_photo_form_in_reading_order_to_the_results(
 def test_tab_goes_through_the_review_page_from_the_pages_to_save(review_window: Any) -> None:  # noqa: F811
     window = review_window[0]
     assert "reviewGrid" in focus_chain(child(window, "reviewBackButton")), "Tab reaches the pages"
+    bridge = review_window[1]
+    bridge.review.focus(3)  # the page to check: Remove and Keep can both be used
+    settle()
     chain = focus_chain(child(window, "reviewGrid"))
-    assert_in_order(chain, ["reviewBackButton", "reviewSaveButton"])
+    assert_in_order(
+        chain,
+        [
+            "reviewRotateButton",
+            "reviewPartName",
+            "reviewRemoveButton",
+            "reviewKeepButton",
+            "reviewSaveButton",
+            "reviewBackButton",
+        ],
+    )
 
 
 def test_every_enabled_visible_control_can_be_reached_with_tab(

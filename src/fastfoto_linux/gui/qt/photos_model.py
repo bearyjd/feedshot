@@ -6,7 +6,7 @@ A sheet saved whole (not processed) is a row too, flagged ``unprocessed`` with i
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QUrl, Slot
 
 from fastfoto_linux.gui.photoeditside import eligibility
 from fastfoto_linux.gui.photos import PhotoItem
@@ -42,3 +42,10 @@ class PhotosModel(ItemListModel):
     """The photos written so far, in order; it only ever grows until a new scan resets it."""
 
     FIELDS = _FIELDS
+
+    @Slot(int, result="QVariantMap")
+    def get(self, row: int) -> dict[str, object]:
+        """Everything QML shows of one photo, for the large view; empty without such a row."""
+        if not 0 <= row < len(self._items):
+            return {}
+        return {name: value(self._items[row]) for name, value in self.FIELDS.items()}

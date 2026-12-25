@@ -869,14 +869,26 @@ What the third review pull request settled where the plan left room.
 ## Desktop review screen (parts E1 and E2)
 
 The desktop Documents workflow analyses the retained originals, then enters REVIEWING before any
-PDF is written. The review grid includes keep/remove, clockwise rotation, reorder, split anchors,
+PDF is written. It is not a page of its own: the scan page shows the pages in a strip, the selected
+one large, and one button for the next step that stays in its place from Scan to Save to Scan next
+(short, fixed targets; one decision at a time; settings only when asked for).
+
+**Save by itself.** A new scan is written without a question when no page that stays in the PDF has
+a flag. It is reviewed first when a page is flagged, when nothing is left to save, when only part of
+the stack was scanned, when it is a past scan, or when the setting is off. A page left out as blank
+is not asked about: it is named in the result, its original is kept and Edit pages brings it back.
+Keep and Remove both answer the question about a page and go on to the next one; the answers are
+not stored, so a past scan asks again. Save, Close and Scan pressed while a page preview is made
+wait for it instead of being refused.
+
+The strip includes keep/remove, clockwise rotation, reorder, split anchors,
 flag filtering, mark overlays and per-part names. Reordering filtered rows uses each page's position
 in the full draft order. A bounded asynchronous preview decodes one page on demand.
 
 The review coordinator keeps edits through failed or cancelled Saves. Part names remain local while
 typing and are committed before Save, Back or window close; invalid names veto Save. Autosave is
 flushed at those boundaries, and a failed flush vetoes closing the window. Open a past scan uses the
-same analysis and sidecar validation as the CLI, and Review again reopens the last saved originals.
+same analysis and sidecar validation as the CLI, and Edit pages returns to the pages just saved.
 
 Successful Save offers "Delete the original pages" with explicit confirmation. Declining leaves the
 originals and review edits available; nothing is deleted automatically. Deletion uses the backend's
@@ -1090,7 +1102,7 @@ document level for this run only, a page's own level still wins, and `--fresh` d
   remembered): it seeds the angles of a *new* scan, through `analyse_and_seed` in the scan session
   (and in the retry that makes the review of a part-way scan). A past scan, or a scan opened
   again, is opened with it off: its stored angles are kept and none is measured. In the review
-  page, **Straighten page** measures the page in focus on the worker thread (one decode, bounded)
+  page, **Straighten** measures the page in focus on the worker thread (one decode, bounded)
   and applies the angle, or says why not in a fixed sentence per status (no path or error text);
   **Undo straighten** clears the angle. Straightening clears the page's crop, and Undo does not
   bring it back (the review has no undo stack); the page says so while it is cropped. An answer
