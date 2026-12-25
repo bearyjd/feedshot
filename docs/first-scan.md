@@ -61,9 +61,9 @@ ffscan doc scan --help
 ```
 
 `ffscan doc scan` processes the pages and writes the PDF directly, including automatic steps such as
-dropping blank pages; there is no review before it writes. The review-first flow, where you check
-each page before the PDF is written, is in the desktop app. OCR is optional and needs Tesseract (the
-Flatpak has it built in). See the README section "Documents to PDF" for every option.
+dropping blank pages; there is no review before it writes. The desktop app stops before it writes
+when a page needs a look, or always if you turn off saving by itself. OCR is optional and needs
+Tesseract (the Flatpak has it built in). See the README section "Documents to PDF" for every option.
 
 ## Exit codes
 

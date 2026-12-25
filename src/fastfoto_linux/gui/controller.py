@@ -132,6 +132,11 @@ class Controller:
         """Replace the banner; the caller notifies once its other changes are in."""
         self._banner = banner
 
+    @property
+    def result(self) -> SessionResult | DocumentSessionResult | None:
+        """What the last session gave; None from the start of a scan until it ends."""
+        return self._result
+
     def set_result(self, result: SessionResult | DocumentSessionResult | None) -> None:
         self._result = result
 
@@ -218,7 +223,7 @@ class Controller:
             and not self.busy
             and not self.power.reconnect_required
             and not self.photo_edit.active
-            and not bool(getattr(self._worker, "busy", False))
+            and (not getattr(self._worker, "busy", False) or self.review.loading_saved_page)
         )
 
     @property
@@ -391,6 +396,9 @@ class Controller:
     def start_scan(self) -> None:
         if not self.can_scan:
             raise ActionBlockedError(f"cannot start a scan now: {self._why_not_scan()}")
+        if self.review.loading_saved_page:
+            self.review.scan_when_loaded()
+            return
         if self._disk_check is None:
             self._disk_errors = validate_filesystem(self._form)  # the disk may have changed since
             self._launch_scan()

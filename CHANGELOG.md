@@ -92,6 +92,15 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - Dependency updates: pypdf 6.20.1 to 6.21.0 (#48), pluggy 1.6.0 to 1.7.0 (#50), ruff 0.17.0 to
   0.17.1 (#51), Pillow 12.3.0 to 13.0.0 (#59).
 
+**One-screen desktop app**
+- Scanning, checking and saving happen on one screen, for photos and for documents: a strip, the
+  selected page or photo large, and one button for the next step that never moves. The separate
+  review page and the preview dialog are gone.
+- A document scan in which no page needs checking saves itself (a setting, on by default).
+- A page that may be blank is asked about by itself, with Remove and Keep beside Save.
+- The settings are one line with **Change…**; Enter does the next step from every field and strip.
+- Saved pages stay on the screen; **Edit pages** (was "Review again") goes straight back to them.
+
 ### Fixed
 
 - Review follow-ups for #41, #42, #43 (#44); remaining findings for geometry and review preview

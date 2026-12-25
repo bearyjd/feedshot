@@ -79,7 +79,7 @@ def test_the_controls_exist_with_names(deskew_window):
     window, _bridge, _worker, _source, warnings = deskew_window
     straighten = child(window, "reviewStraightenButton")
     undo = child(window, "reviewUnstraightenButton")
-    assert straighten.property("text") == accessible_name(straighten) == "Straighten page"
+    assert straighten.property("text") == accessible_name(straighten) == "Straighten"
     assert undo.property("text") == accessible_name(undo) == "Undo straighten"
     for name in ("reviewDeskewText", "reviewDeskewMessage", "reviewDeskewCropHint"):
         assert child(window, name) is not None

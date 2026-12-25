@@ -12,8 +12,8 @@ what only a person can check (the Orca script at the end).
 | The scanner chip says the state in words | same | Its description is the scanner message. |
 | The selected page in the review is "selected" | same | `Accessible.selected` follows the current page, so the selection is not only a border colour. |
 | Eye markers say accepted or rejected with a symbol | same | A check mark or a cross sits on each marker next to its colour. It is placed above the marker, below it where the canvas (which clips) has no room above, and kept inside the canvas sideways; the tests put markers on all four edges. Its size is the system font size (it is not a fixed pixel size), checked by doubling the application font. |
-| Tab order | same | The photo grid and document list take Tab focus (asserted as a property). The review page's grid cannot be tested that way: Qt keeps it on the Tab chain even with `activeFocusOnTab: false`, so its Tab focus is only covered by the manual script. |
-| Tab order | same | The photo form is visited in reading order (mode tabs, folder, album, date, notes, loaded, backs, resolution, file size, options, enhanced switch, photo grid, scanner chip, Check again); the review visits the page grid then Back then Save; every visible, enabled control with an object name on the scan page is on the Tab chain. |
+| Tab order | same | The photo grid and document list take Tab focus (asserted as a property). The review's page strip cannot be tested that way: Qt keeps it on the Tab chain even with `activeFocusOnTab: false`, so its Tab focus is only covered by the manual script. |
+| Tab order | same | The window is visited from left to right: mode tabs, scanner chip, Check again, Scanner settings, the photo strip, the switches over the large photo, then album, date, notes, Change and the settings it opens; the review visits the page strip, the page tools, the part names, Remove, Keep, Save, then Close without saving; every visible, enabled control with an object name on the scan page is on the Tab chain. |
 | Text contrast | `tests/gui/test_accessibility_contrast.py` | See below. |
 | Keyboard position in the lists | same | The photo grid and the document list draw a 2 px outline in the text colour around the current item while they have focus (before, it was only a faint tint). The selected page in the review has a 2 px text-colour border. |
 
@@ -74,7 +74,7 @@ Not covered by a computed ratio, and why:
 
 ## No information by colour alone
 
-- Page state in the review: "Keep", "Removed", the flag text and "Cropped" are words; the border
+- Page state in the review: "Kept", "Removed", "Check" and "Cropped" are words, and the question names the reason; the border
   colour only repeats the selection, which is also exposed as `selected`.
 - Photo cells: "Not processed" and the reason are text.
 - Eye markers: a check mark (accepted) or a cross (rejected) next to the colour, and the editor
@@ -87,10 +87,11 @@ Not covered by a computed ratio, and why:
 | Where | Keys |
 | --- | --- |
 | Everywhere | Tab and Shift+Tab move between controls; Space or Enter presses a button; arrows change a combo box, slider or spin box. |
-| Photo grid and document list | Tab to enter, arrows to move; the current item is outlined. |
-| Document page review | Arrows move; Space or Delete keeps or removes a page; R rotates (Shift+R the other way); S splits the document here; Ctrl+Left or Ctrl+Right moves a page; Enter opens the preview. |
+| Photo strip and document list | Tab to enter, arrows to move; the current item is outlined. In the photo strip, E edits the photo and Enter scans the next stack. |
+| Name, album, date and notes | Enter does the next step (scan or save). |
+| Document page review | The page strip has the focus when a scan needs a look. Arrows move; Delete removes a page, K keeps it, Space does either; R rotates (Shift+R the other way); S splits the document here; Ctrl with an arrow moves a page; Enter or Ctrl+S saves. |
 | Photo editor image | Tab to focus; + and - zoom; arrows pan; 0 fits. |
-| Crop in the page preview | Tab to the crop area; arrows move the rectangle, Shift+arrows resize it; Enter applies, Escape cancels. |
+| Crop in the large page | Tab to the crop area; arrows move the rectangle, Shift+arrows resize it; Enter applies, Escape cancels. |
 
 ## Checklist for a new control
 
@@ -120,27 +121,28 @@ Setup:
 Run through these and note any step where Orca says nothing, says "unlabeled", says a wrong
 name, or where the keyboard focus is not visible:
 
-1. Scan page, photos. Press Tab repeatedly. Expect, in order: Photos tab, Documents tab, Save
-   photos in, Choose, Album, Date, Notes, Loaded, Keep backs, Resolution, File size, the four
-   check boxes, Show enhanced copies, the photo list, the scanner chip, Check again. Each should
+1. Scan page, photos. Press Tab repeatedly. Expect, in order: Photos tab, Documents tab, the
+   scanner chip, Check again, Scanner settings, the photo list, Show enhanced copies, Open folder,
+   Open saved photo edit, Album, Date, Notes, Change the settings; press it and expect Save photos
+   in, Choose, Loaded, Keep backs, Resolution, File size and the check boxes. Each should
    be announced with its label and role (edit, button, combo box, check box).
 2. With no scanner connected the Scan button is disabled, so Tab skips it. Use Orca's flat
    review (Orca+Numpad 7 and Numpad 4 or 6, or the laptop layout equivalent) to reach Scan: it
    should be announced as unavailable, and its description should be the sentence the window
    shows beside it ("Press Check again to look for the scanner." before the first check).
-3. Choose the Documents tab with Space. The form changes; Tab through it. "Searchable text"
+3. Choose the Documents tab with Space. The form changes; press "Change the settings" and Tab through it. "Searchable text"
    should be a check box; "Languages" a button; the language list check boxes should read
    "English (eng). Installed" style names.
 4. Press Check again. Orca should announce the progress text or the error. The error banner
    should be reachable with Orca's flat review and be called "Error" followed by the message.
-5. Open scanner settings from the header (Scanner settings button). Tab through the power
+5. Open scanner settings at the top right (Scanner settings button). Tab through the power
    timer controls; each combo box and button should have a name. Press Back.
-6. With a scanner (a hardware step; the tester decides): run a document scan that opens the
-   page review. In the page review, Tab to the page list, press Down; Orca
+6. With a scanner (a hardware step; the tester decides): run a document scan with a nearly
+   blank page, so that it stops for a look. The page list has the focus; press Down; Orca
    should say "Page 2, kept" and, after Space, "Page 2, removed"; check it also says
    "selected". Press R to rotate and S to split; confirm the cell text changes.
-7. Tab to Save and press Enter. Orca should announce the result banner.
-8. Photo editor (needs a processed photo): from a photo cell press Tab to "Edit photo" and
+7. Press Enter to save. Orca should announce the result banner.
+8. Photo editor (needs a processed photo): in the photo list press E, or Tab to "Edit photo" and
    Enter. Tab through Compare before and after, the geometry, colour and detail controls (each slider should name the adjustment and
    say its value), the eye list, Accept, Reject. Orca should say "Accepted" or "Rejected" in
    words when you change the status. Focus the image (Tab) and press + and -.

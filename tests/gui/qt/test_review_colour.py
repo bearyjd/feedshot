@@ -9,8 +9,8 @@ from tests.gui.qt import require_qt
 require_qt()
 
 from PIL import Image
-from PySide6.QtCore import Q_ARG, QMetaObject, Qt, QUrl
-from PySide6.QtTest import QSignalSpy, QTest
+from PySide6.QtCore import Q_ARG, QMetaObject, QUrl
+from PySide6.QtTest import QSignalSpy
 
 from fastfoto_linux.documents import ColourMode, ColourPolicy
 from fastfoto_linux.documents.auto_colour import ColourDecision, ColourReason
@@ -21,7 +21,7 @@ from fastfoto_linux.gui.review import ReviewState, review_items
 from fastfoto_linux.gui.reviewjobs import PreviewCompletion
 from fastfoto_linux.session import DocumentSessionResult
 from tests.gui.qt import test_qml_documents, test_qml_review_window
-from tests.gui.qt.qt_helpers import child, invoke, settle
+from tests.gui.qt.qt_helpers import child, settle
 from tests.gui.qt.test_bridge_review import open_review
 from tests.gui.test_review_colour import decided_draft
 
@@ -122,9 +122,6 @@ def test_real_selected_page_override_survives_flush_and_reopen(review_window):
 
 def test_real_preview_keeps_source_label_until_current_output_arrives(review_window):
     window, bridge, worker, source, warnings = review_window
-    grid = child(window, "reviewGrid")
-    invoke(grid, "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
     selector = child(window, "reviewPreviewViewBox")
     assert selector.property("currentValue") == "source"
     assert child(window, "reviewPreviewKindLabel").property("text") == "Source preview"

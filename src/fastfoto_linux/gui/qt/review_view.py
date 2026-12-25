@@ -50,6 +50,7 @@ class ReviewView(QObject):
         self.changed.connect(self._deskew.changed)
         self._last_draft = None
         self._refreshes = 0  # how many have finished
+        self._filling = False  # True while the rows are being changed
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(AUTOSAVE_MS)
@@ -64,7 +65,12 @@ class ReviewView(QObject):
         state = self._side.state
         settings = self._side._settings
         policy = settings.colour if settings else ColourPolicy.COLOUR
-        self._items.set_items(review_items(state, policy, self._known_cleanup()) if state else ())
+        rows = review_items(state, policy, self._known_cleanup()) if state else ()
+        filling, self._filling = self._filling, True
+        try:
+            self._items.set_items(rows)
+        finally:
+            self._filling = filling
         if state and state.draft is not self._last_draft:
             self._last_draft = state.draft
             if self._side.dirty:
@@ -89,6 +95,16 @@ class ReviewView(QObject):
     def active(self) -> bool:
         return self._side.active
 
+    @Property(bool, notify=changed)
+    def shown(self) -> bool:
+        """True while the pages are on the screen: in review, being saved, and once saved."""
+        return self._side.shown
+
+    @Property(bool, notify=changed)
+    def viewable(self) -> bool:
+        """True while pages can be looked at: in review, and once saved (then not edited)."""
+        return self._side.viewable
+
     @Property(QObject, constant=True)
     def items(self) -> ReviewModel:
         return self._items
@@ -104,6 +120,11 @@ class ReviewView(QObject):
     @Property(bool, notify=changed)
     def canSave(self) -> bool:
         return self._side.can_save
+
+    @Property(int, notify=changed)
+    def toCheck(self) -> int:
+        """How many pages still need a look."""
+        return len(self._side.state.to_check) if self._side.state else 0
 
     @Property(int, notify=changed)
     def flaggedCount(self) -> int:
@@ -289,6 +310,14 @@ class ReviewView(QObject):
     def toggle(self, number: int) -> None:
         self._edit("toggle", number)
 
+    @Slot(int)
+    def keep(self, number: int) -> None:
+        self._edit("keep", number)
+
+    @Slot(int)
+    def remove(self, number: int) -> None:
+        self._edit("remove", number)
+
     @Slot(int, str)
     def setColour(self, number: int, value: str) -> None:
         self._call(self._set_colour, number, value, notifies_last=True)
@@ -365,6 +394,8 @@ class ReviewView(QObject):
 
     @Slot(int)
     def focus(self, number: int) -> None:
+        if self._filling:  # the list moved its own selection while its rows changed
+            return
         self._edit("focused", number)
 
     @Slot()

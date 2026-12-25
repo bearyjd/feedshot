@@ -25,8 +25,7 @@ ColumnLayout {
             Qt.callLater(() => languageToggle.forceActiveFocus());
     }
     Layout.fillWidth: true
-    // At least the row of buttons: it cannot shrink and would stick out of the form.
-    Layout.preferredWidth: Math.max(Kirigami.Units.gridUnit * 16, languageButtons.implicitWidth)
+    Layout.preferredWidth: Kirigami.Units.gridUnit * 14
     Layout.minimumWidth: 0
     spacing: Kirigami.Units.smallSpacing
 
@@ -37,7 +36,7 @@ ColumnLayout {
         QQC2.Label {
             objectName: "docLanguageSummary"
             Layout.fillWidth: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 6
             Layout.minimumWidth: 0
             text: bridge.documents.languages.summary
             textFormat: Text.PlainText
@@ -133,9 +132,11 @@ ColumnLayout {
         font: Kirigami.Theme.smallFont
     }
 
-    RowLayout {
+    // The buttons wrap onto a second line in the narrow side panel.
+    Flow {
         id: languageButtons
         Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
 
         QQC2.Button {
             objectName: "docDownloadLanguagesButton"

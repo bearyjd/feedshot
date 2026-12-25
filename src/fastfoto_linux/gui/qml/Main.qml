@@ -13,7 +13,10 @@ Kirigami.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 30
     visible: true
 
-    pageStack.initialPage: ScanPage { onSettingsRequested: root.openSettings() }
+    pageStack.initialPage: ScanPage {
+        id: scanPage
+        onSettingsRequested: root.openSettings()
+    }
     property var settingsPage: null
     // Settings replaces the workspace visually; the scan form keeps its full layout underneath.
     pageStack.defaultColumnWidth: (settingsPage !== null || photoEditPage !== null) ? pageStack.width : Kirigami.Units.gridUnit * 20
@@ -33,29 +36,6 @@ Kirigami.ApplicationWindow {
         const previous = settingsPage;
         settingsPage = null;
         previous.destroy();
-    }
-
-    property var reviewPage: null
-    property bool syncingReview: false
-
-    function syncReview() {
-        if (syncingReview) return;
-        syncingReview = true;
-        try {
-            if (bridge.review.active && reviewPage === null) {
-                closeSettings();
-                reviewPage = reviewComponent.createObject(root.pageStack);
-                pageStack.push(reviewPage);
-            } else if (!bridge.review.active && reviewPage !== null) {
-                closeSettings();
-                const previous = reviewPage;
-                pageStack.pop();
-                reviewPage = null;
-                previous.destroy();
-            }
-        } finally {
-            syncingReview = false;
-        }
     }
 
     property var photoEditPage: null
@@ -84,10 +64,8 @@ Kirigami.ApplicationWindow {
 
     Component.onCompleted: {
         bridge.review.enable();
-        syncReview();
         syncPhotoEdit();
     }
-    Component { id: reviewComponent; ReviewPage {} }
     Component { id: photoEditComponent; PhotoEditPage {} }
     Component {
         id: settingsComponent
@@ -96,8 +74,8 @@ Kirigami.ApplicationWindow {
         }
     }
     Connections {
-        target: bridge.review
-        function onChanged() { root.syncReview(); }
+        target: scanPage
+        function onReviewingChanged() { root.closeSettings(); }
     }
 
     Connections {
@@ -133,7 +111,7 @@ Kirigami.ApplicationWindow {
             root.photoClosingWindow = false;
         }
         if (bridge.review.active && !bridge.running &&
-                ((reviewPage !== null && !reviewPage.commitPendingName()) || !bridge.review.flush())) {
+                (!scanPage.commitPendingName() || !bridge.review.flush())) {
             close.accepted = false;
             return;
         }

@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, QObject
+from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, QObject, QPointF
 from PySide6.QtTest import QSignalSpy
 
 WAIT = 10.0
@@ -68,3 +68,16 @@ def invoke(item: QObject, method: str) -> None:
 
 def click(button: QObject) -> None:
     invoke(button, "click")
+
+
+def show_settings(window: Any) -> None:
+    """Open the folded-away settings of both forms and wait until they have their places."""
+    for form in ("photosForm", "documentsForm"):
+        child(window, form).setProperty("settingsShown", True)
+    names = ("folderField", "keepOriginalBox", "docBothSidesBox", "docKeepBlankBox")
+
+    def places() -> list[tuple[float, float]]:
+        corners = [child(window, name).mapToScene(QPointF(0, 0)) for name in names]
+        return [(corner.x(), corner.y()) for corner in corners]
+
+    wait_for_layout(window, places)

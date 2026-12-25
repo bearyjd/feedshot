@@ -583,12 +583,15 @@ uv run ffscan library fix ~/Documents/library-plan.csv \
 
 ## Desktop app (preview)
 
-`feedshot` is a KDE desktop app over the same scan session as `ffscan`: pick an output folder, album
-and date, press **Scan**, and the photos appear in the window as they are saved (originals or
-enhanced copies, with each back beside its front; a sheet whose photo could not be found is shown
-as a "Not processed" page with the reason). **Cancel** stops the scan; the pages scanned
-so far are kept and **Process them now** turns them into photos later. Closing the window during
-a scan asks to cancel first, and the settings you used are remembered for next time.
+`feedshot` is a KDE desktop app over the same scan session as `ffscan`, in one window: the pages or
+photos in a strip on the left, the selected one large in the middle, and on the right the name and
+one large button that always does the next step (**Scan**, **Save PDF**, **Scan next**). The button
+keeps its place and Enter presses it. Type an album and date, press **Scan**, and the photos appear
+as they are saved (originals or enhanced copies, with each back beside its front; a sheet whose
+photo could not be found is shown as a "Not processed" page with the reason). The settings are one
+line, such as "600 dpi · backs with writing"; **Change…** opens them. **Cancel** stops the scan; the
+pages scanned so far are kept and **Process them now** turns them into photos later. Closing the
+window during a scan asks to cancel first, and the settings you used are remembered for next time.
 
 The window is in English. Scanner settings has an **Interface language** choice with a pilot German
 translation that is **partial** (a few dozen messages; the rest stays English) and not reviewed by a
@@ -662,8 +665,8 @@ discarding them. These edits combine accepted red-eye corrections and manual ton
 inherit earlier colour restoration from the enhanced copy. Automatic red-eye correction during scanning
 remains experimental and off by default.
 
-A **Photos | Documents** switch at the top of the form chooses what the feeder holds. **Documents**
-reviews the scanned stack before saving PDFs: a name, Auto / Colour / Grey / Black and white,
+A **Photos | Documents** switch at the top of the window chooses what the feeder holds. **Documents**
+makes PDFs of the scanned stack: a name, Auto / Colour / Grey / Black and white,
 200 / 300 / 600 dpi (300 is the default), **Both sides (drop blank pages)** (off scans one side),
 **Keep blank pages**, and **Searchable text** with a searchable checkbox picker for 124 OCR
 languages. Choose one or more languages by name; the picker shows which models are installed,
@@ -671,14 +674,14 @@ which need downloading, and their download sizes. The output folder is the same 
 every other setting is remembered separately for each mode.
 
 **Remove specks (black and white pages)** (off by default) is a checkbox under the form's
-paper cleanup, and **Remove specks** is a checkbox on the review screen; both are the document
-setting described under Documents above. In the review preview, the switch (**Paper cleanup** on grey and colour pages, **Remove specks**
+paper cleanup, and **Remove specks for the document** is one under **Page settings…** on the review screen; both are the document
+setting described under Documents above. When the large page shows the output, the switch (**Paper cleanup** on grey and colour pages, **Remove specks**
 on black-and-white ones) shows the page with and without it; the label says "specks removed" only
 when some were, and otherwise why not (for example "no specks removed: resolution too low"). A scan opened again from its original pages starts with it off unless its review file
 holds it. Grey and colour pages are not changed, and no claim is made about OCR.
 
 **Straighten tilted pages** (off by default) is a checkbox on the form: it measures each new scan's
-page tilt (0.3 to 10 degrees) and straightens it. In the review, **Straighten page** measures the
+page tilt (0.3 to 10 degrees) and straightens it. In the review, **Straighten** measures the
 selected page and **Undo straighten** clears it; a page that cannot be measured says why. Straightening
 removes the page's crop, and Undo does not bring it back. Pages opened again from their originals are
 never measured (their stored angles are kept). The original side of the preview shows the
@@ -714,17 +717,25 @@ is built in, so the box is on; if it is off there the installation is damaged, a
 `The OCR that comes with this Flatpak is missing, so the installation is broken: reinstall the
 Flatpak` (it never suggests `brew`, `rpm-ostree` or `dnf`, which do not reach into the sandbox).
 
-After scanning, the review grid lets you keep or remove pages, rotate clockwise, reorder, and split
-into several PDFs with a name for each part. **Only pages to check** filters the warning flags;
-**Preview** opens one larger page. **Save PDFs** writes the selected parts, while **Back** keeps the
-review edits for later. **Open a past scan…** reopens an original-page folder, including saved edits.
-Edits are autosaved and flushed on Save, Back and close; a failed save keeps the review open.
-After a successful Save, **Review again** and **Delete the original pages** are offered. Deletion
-requires confirmation; declining keeps the originals. Nothing is deleted automatically.
+A scan in which every page is clear saves itself: put the paper in, press **Scan**, done. Turn off
+**Save by itself when no page needs checking** in the settings to look at every scan first. When a
+page may be blank, the window stops at that page and asks: **Remove** or **Keep**. The answer goes
+on to the next page to check, and **Save PDF** can be pressed at any time.
 
-In the grid, arrows focus pages, Space/Delete keep or remove, R/Shift+R rotate clockwise/back,
-Ctrl+Left/Right move, S starts a new PDF, and Enter previews. Ctrl+S saves; Esc goes back. Page-edit
-keys do not apply while typing a part name.
+The tools above the large page rotate it clockwise, split the stack into another PDF there (each
+part has its own name on the right), move it, crop it and straighten it. Pages can also be dragged
+in the strip, and **Only to check** shows just the pages to check. **Page settings…** has the colour
+and cleanup of one page. **Close without saving** keeps the review edits for later, and **Open a
+past scan…** reopens an original-page folder, including saved edits. Edits are autosaved and flushed
+on Save, Close without saving and when the window closes; a failed save keeps the review open.
+After a successful Save the pages stay on the screen, and **Edit pages** and **Delete the original
+pages** are offered; saving edited pages writes a new PDF. Deletion requires confirmation; declining
+keeps the originals. Nothing is deleted automatically.
+
+In the strip, arrows select a page, Delete removes it, K keeps it, Space does either, R/Shift+R
+rotate clockwise/back, S starts a new PDF, and Ctrl+Up/Down (or Left/Right) move it. Enter does the
+next step, and Ctrl+S saves. Page-edit keys do not apply while typing a part name. In the photo
+strip, E opens **Edit photo**.
 
 Install it for your user (no root; nothing to do with `uv` or pip):
 

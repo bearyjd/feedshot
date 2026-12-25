@@ -3,7 +3,7 @@
 import logging
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from fastfoto_linux.documents import DocumentSettings
 from fastfoto_linux.documents.cleanup import CleanupStatus
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 # Operations that can change a page's output pixels; each names its page number first.
 PAGE_AFFECTING = frozenset(
-    {"toggle", "rotate", "set_colour", "set_cleanup", "set_crop", "set_deskew"}
+    {"toggle", "keep", "remove", "rotate", "set_colour", "set_cleanup", "set_crop", "set_deskew"}
 )
 # Operations that can change every page's output pixels; they take no page number.
 DOCUMENT_AFFECTING = frozenset({"set_document_cleanup", "set_document_despeckle"})
@@ -67,6 +67,9 @@ class ReviewSide:
         self._preview_requested: PreviewRequest | None = None
         self._preview_running: PreviewRequest | None = None
         self._preview_cached: PreviewRequest | None = None
+        self._waiting: Literal["", "save", "back", "scan"] = (
+            ""  # asked for while a preview was made
+        )
         self.deskew = ReviewDeskew(self)
 
     @property
@@ -75,8 +78,42 @@ class ReviewSide:
         return self.state is not None and c.mode is Mode.DOCUMENTS and c.state is State.REVIEWING
 
     @property
+    def shown(self) -> bool:
+        """True while the pages are on the screen: in review, being saved, and once saved."""
+        c = self._controller
+        if self.state is None or c.mode is not Mode.DOCUMENTS:
+            return False
+        if c.state is State.DONE:
+            return self._saved is self.state.draft
+        return c.state is State.REVIEWING or (c.busy and self._pending == "save")
+
+    @property
+    def viewable(self) -> bool:
+        """True while pages can be looked at: in review, and once saved (then not edited)."""
+        return self.active or (self.shown and self._controller.state is State.DONE)
+
+    @property
     def can_save(self) -> bool:
-        return self.active and bool(self.state.draft.kept) and not self._worker_busy
+        """A page preview under way does not stop Save: it is saved when the preview is made."""
+        if not self.active or not self.state.draft.kept:
+            return False
+        return not self._worker_busy or (self._previewing and not self._waiting)
+
+    @property
+    def _previewing(self) -> bool:
+        return self._worker_busy and self._preview_running is not None
+
+    @property
+    def loading_saved_page(self) -> bool:
+        """True while a page of a saved scan is loaded to be looked at: Scan waits for it."""
+        return not self.active and self.viewable and self._previewing
+
+    def scan_when_loaded(self) -> None:
+        self._waiting = "scan"
+
+    def _scan(self) -> None:
+        if self._controller.can_scan:  # the form may have got an error since the press
+            self._controller.start_scan()
 
     @property
     def can_delete_originals(self) -> bool:
@@ -97,11 +134,12 @@ class ReviewSide:
         return not self.active or self.flush()
 
     def edit(self, operation: str, *args: object) -> bool:
-        if not self.active:
+        if not self.active and not (operation == "focused" and self.viewable):
             raise ActionBlockedError("there is no document review to edit")
         assert self.state is not None
+        before = self.state.draft
         self.state = getattr(self.state, operation)(*args)
-        if operation not in {"only_flagged", "focused"}:
+        if self.state.draft is not before:
             self.dirty = True
             self._originals = None
             request = self._preview_requested
@@ -173,8 +211,17 @@ class ReviewSide:
     def save(self) -> None:
         if not self.can_save:
             raise ActionBlockedError("keep at least one page before saving the document")
-        if not self.flush():
+        if self._previewing:
+            self._waiting = "save"
+            self._controller.notify()
             return
+        if self._write():
+            self._set(State.PROCESSING)
+
+    def _write(self) -> bool:
+        """Hand the pages to the worker to be saved; False when the review could not be stored."""
+        if not self.flush():
+            return False
         assert self.state is not None and self._settings is not None
         try:
             self._saving_originals = capture_originals(self.state.draft)
@@ -182,13 +229,17 @@ class ReviewSide:
             self._saving_originals = None
         self._controller.worker.write_draft(self.state.draft, self._settings)
         self._pending = "save"
-        self._set(State.PROCESSING)
+        return True
 
     def back(self) -> None:
         if not self.active or not self.flush():
             return
+        if self._previewing:
+            self._waiting = "back"
+            self._controller.notify()
+            return
         if self._worker_busy:
-            raise ActionBlockedError("wait for the page preview before going back")
+            raise ActionBlockedError("wait for the page to be measured before going back")
         self._preview_requested = None
         self.preview_path = None
         self._controller.check_scanner()
@@ -197,6 +248,9 @@ class ReviewSide:
         if not self.can_reopen:
             raise ActionBlockedError("there are no saved original pages to review again")
         assert self._saved is not None and self._saved.raw_dir is not None
+        if self.shown and self._controller.state is State.DONE:  # the pages are still here
+            self._set(State.REVIEWING)
+            return
         self.open_folder(self._saved.raw_dir)
 
     def finished(self, result: SessionResult | DocumentSessionResult) -> bool:
@@ -235,6 +289,8 @@ class ReviewSide:
         return False
 
     def _accept(self, draft: DocumentDraft) -> None:
+        # Part of a stack (a result was kept) and a past scan are always looked at first.
+        fresh = self._pending != "open" and self._controller.result is None
         if self._pending == "open":
             self._settings = self._opening_settings
         else:
@@ -243,14 +299,32 @@ class ReviewSide:
         self._settings = replace(self._settings, duplex=draft.duplex, keep_blank=draft.keep_blank)
         self._pending = ""
         self.state = ReviewState(draft)
+        if self.state.to_check:
+            self.state = self.state.focused(self.state.to_check[0])
         self.dirty = True
+        self._waiting = ""
         self.preview_path, self.preview_number = None, 0
         self.preview_cleanup_status = self.preview_despeckle_status = None
         self.preview_view = "source"
         self._preview_requested = self._preview_running = self._preview_cached = None
         self._originals = None
         self._controller.set_result(DocumentSessionResult(draft=draft, raw_dir=draft.raw_dir))
+        if fresh and self._save_by_itself():
+            return
         self._set(State.REVIEWING)
+
+    def _save_by_itself(self) -> bool:
+        """Save a new scan no page of which needs a look; False when it must be reviewed."""
+        c = self._controller
+        assert self.state is not None
+        wanted = c.docs.form.auto_save and c.state is State.PROCESSING
+        if not wanted or self.state.to_check or not self.state.draft.kept or self._worker_busy:
+            return False
+        if not self._write():
+            return False
+        c.docs.reset_progress()
+        c.notify()
+        return True
 
     def error(self, error: Exception) -> bool:
         self.deskew.pending = None  # a job that failed cannot answer
@@ -295,7 +369,7 @@ class ReviewSide:
         cleaned: bool = True,
         crop: tuple[int, int] | None = None,
     ) -> str:
-        if not self.active or self.state is None:
+        if not self.viewable or self.state is None:
             raise ActionBlockedError("there is no page to preview")
         if view == "source":
             cleaned, crop = True, None
@@ -353,8 +427,20 @@ class ReviewSide:
         )
 
     def preview_ready(self, answer: PreviewResult) -> None:
-        if not self.active or self.state is None:
+        if not self.viewable or self.state is None:
+            self._waiting = ""
             return
+        self._take_preview(answer)
+        waiting, self._waiting = self._waiting, ""
+        if waiting and not self._worker_busy:
+            actions = {"save": self.save, "back": self.back, "scan": self._scan}
+            actions[waiting]()
+        else:
+            self._waiting = waiting
+            self.resume_preview()
+
+    def _take_preview(self, answer: PreviewResult) -> None:
+        assert self.state is not None
         completion = self._preview_completion(answer)
         if completion is None or not self._preview_path_valid(completion.request, completion.path):
             return
@@ -376,7 +462,6 @@ class ReviewSide:
                 self.preview_size, self.preview_dpi = completion.size, completion.dpi
                 self._preview_cached = request
             self._controller.notify()
-        self.resume_preview()
 
     def resume_preview(self) -> None:
         """Send the newest wanted preview if none runs and the worker is free."""

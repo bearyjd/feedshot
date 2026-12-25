@@ -3,14 +3,14 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
+// One page of the strip: its picture, its number and what happens to it, in words. A click selects
+// the page; what can be done to it is beside the large view. Dragging the picture moves the page.
 Item {
     id: cell
+
     required property var model
-    property string outputText: ""
     required property int index
     required property int orderIndex
-    property int previousOrderIndex: -1
-    property int nextOrderIndex: -1
     required property int number
     required property string thumbUrl
     required property bool included
@@ -22,16 +22,20 @@ Item {
     required property int part
     required property bool dropped
     property bool selected: false
+    readonly property bool toCheck: model.toCheck ?? false
+    readonly property bool dragging: dragHandle.drag.active
     signal activated()
-    signal previewRequested()
+    signal draggedTo(real sceneY)
+
     Accessible.name: qsTr("Page %1, %2").arg(number).arg(included ? qsTr("kept") : qsTr("removed"))
+    Accessible.description: toCheck ? flagText : ""
     Accessible.role: Accessible.ListItem
     Accessible.selectable: true
     Accessible.selected: cell.selected
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 4
+        anchors.margins: 2
         color: cell.selected ? Kirigami.Theme.alternateBackgroundColor : Kirigami.Theme.backgroundColor
         border.color: cell.selected ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
         border.width: cell.selected ? 2 : 1
@@ -40,31 +44,31 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
+        anchors.margins: Kirigami.Units.smallSpacing * 2
         spacing: Kirigami.Units.smallSpacing
+
         QQC2.Label {
+            objectName: "reviewCellPart"
             Layout.fillWidth: true
-            text: cell.startsPart ? qsTr("Page %1 · New PDF %2").arg(cell.number).arg(cell.part) : qsTr("Page %1").arg(cell.number)
+            visible: cell.startsPart
+            text: qsTr("New PDF %1").arg(cell.part)
             textFormat: Text.PlainText
-            font.bold: cell.startsPart
+            elide: Text.ElideRight
+            font.bold: true
         }
-        QQC2.Label {
-            text: qsTr("Source preview")
-            textFormat: Text.PlainText
-            font: Kirigami.Theme.smallFont
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.75)
-        }
+
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             opacity: cell.included ? 1 : 0.4
+
             Item {
-                id: rotated
                 anchors.centerIn: parent
                 width: cell.turns % 2 ? parent.height : parent.width
                 height: cell.turns % 2 ? parent.width : parent.height
                 rotation: cell.turns * 90
+
                 Image {
                     id: thumbnail
                     anchors.fill: parent
@@ -94,33 +98,29 @@ Item {
                     }
                 }
             }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: cell.activated()
-                onDoubleClicked: cell.previewRequested()
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: cell.number
+                textFormat: Text.PlainText
+                font.bold: true
+            }
+            QQC2.Label {
+                objectName: "reviewCellState"
+                Layout.fillWidth: true
+                text: cell.toCheck ? qsTr("Check") : (cell.included ? qsTr("Kept") : (cell.dropped ? qsTr("Blank") : qsTr("Removed")))
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
+                font.bold: cell.toCheck
+                color: cell.toCheck ? Qt.tint(Kirigami.Theme.neutralTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.6)) : Kirigami.Theme.textColor
             }
         }
-        QQC2.Label {
-            Layout.fillWidth: true
-            text: cell.included ? (cell.flags.length ? cell.flagText : qsTr("Keep")) : (cell.dropped ? qsTr("Blank, click Keep to restore") : qsTr("Removed"))
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: cell.flags.length ? Qt.tint(Kirigami.Theme.neutralTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.6)) : Kirigami.Theme.textColor
-            QQC2.ToolTip.visible: flagHover.hovered && cell.flags.length > 0
-            QQC2.ToolTip.text: cell.flagText
-            HoverHandler { id: flagHover }
-        }
-        QQC2.Label {
-            Layout.fillWidth: true
-            visible: cell.outputText !== ""
-            text: cell.outputText
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            font: Kirigami.Theme.smallFont
-            QQC2.ToolTip.visible: outputHover.hovered
-            QQC2.ToolTip.text: cell.outputText
-            HoverHandler { id: outputHover }
-        }
+
         QQC2.Label {
             objectName: "reviewCellCropped"
             visible: cell.model.cropped ?? false
@@ -128,68 +128,27 @@ Item {
             textFormat: Text.PlainText
             font: Kirigami.Theme.smallFont
         }
-        RowLayout {
-            spacing: 2
-            QQC2.Button {
-                objectName: "reviewKeepButton"
-                text: cell.included ? qsTr("Remove") : qsTr("Keep")
-                Accessible.name: cell.included ? qsTr("Remove") : qsTr("Keep")
-                onClicked: { cell.activated(); bridge.review.toggle(cell.number); }
-            }
-            QQC2.ToolButton {
-                objectName: "reviewRotateButton"
-                text: qsTr("Rotate")
-                Accessible.name: qsTr("Rotate")
-                QQC2.ToolTip.text: qsTr("Rotate clockwise")
-                QQC2.ToolTip.visible: hovered
-                onClicked: { cell.activated(); bridge.review.rotate(cell.number, 1); }
-            }
-            QQC2.ToolButton {
-                objectName: "reviewSplitButton"
-                text: qsTr("Split")
-                Accessible.name: qsTr("Split")
-                QQC2.ToolTip.text: qsTr("Start new PDF")
-                QQC2.ToolTip.visible: hovered
-                onClicked: { cell.activated(); bridge.review.toggleSplit(cell.number); }
-            }
-            QQC2.ToolButton {
-                objectName: "reviewPreviewButton"
-                text: qsTr("Preview")
-                Accessible.name: qsTr("Preview")
-                onClicked: { cell.activated(); cell.previewRequested(); }
-            }
+    }
+
+    MouseArea {
+        id: dragHandle
+        objectName: "reviewDragHandle"
+        anchors.fill: parent
+        preventStealing: true  // the strip scrolls with the wheel; a drag moves the page
+        drag.target: dragToken
+        hoverEnabled: true
+        onPressed: mouse => {
+            dragToken.x = mouse.x - dragToken.width / 2;
+            dragToken.y = mouse.y - dragToken.height / 2;
         }
-        RowLayout {
-            QQC2.ToolButton {
-                text: "←"
-                Accessible.name: qsTr("Move earlier")
-                enabled: cell.previousOrderIndex >= 0
-                onClicked: { cell.activated(); bridge.review.move(cell.number, cell.previousOrderIndex); }
-            }
-            QQC2.ToolButton {
-                text: "→"
-                Accessible.name: qsTr("Move later")
-                enabled: cell.nextOrderIndex >= 0
-                onClicked: { cell.activated(); bridge.review.move(cell.number, cell.nextOrderIndex); }
-            }
-            QQC2.Label {
-                text: qsTr("Drag to move")
-                textFormat: Text.PlainText
-                MouseArea {
-                    id: dragHandle
-                    objectName: "reviewDragHandle"
-                    anchors.fill: parent
-                    drag.target: dragToken
-                    onPressed: mouse => {
-                        cell.activated();
-                        const point = mapToItem(cell, mouse.x, mouse.y);
-                        dragToken.x = point.x - dragToken.width / 2;
-                        dragToken.y = point.y - dragToken.height / 2;
-                    }
-                    onReleased: { dragToken.Drag.drop(); dragToken.x = 0; dragToken.y = 0; }
-                }
-            }
+        onClicked: cell.activated()
+        onPositionChanged: mouse => {
+            if (drag.active) cell.draggedTo(mapToItem(null, mouse.x, mouse.y).y);
         }
+        onReleased: dragToken.Drag.drop()
+        QQC2.ToolTip.visible: containsMouse && !pressed
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        QQC2.ToolTip.text: cell.toCheck ? cell.flagText : (cell.dropped ? qsTr("Left out because it is blank. Drag to move.") : qsTr("Drag to move"))
     }
     Item {
         id: dragToken
@@ -201,6 +160,7 @@ Item {
         Drag.hotSpot.y: 16
     }
     DropArea {
+        id: dropArea
         anchors.fill: parent
         onDropped: drop => {
             if (drop.source && drop.source !== cell) {
@@ -208,5 +168,13 @@ Item {
                 drop.acceptProposedAction();
             }
         }
+    }
+    Rectangle {
+        anchors.fill: parent
+        visible: dropArea.containsDrag && dropArea.drag.source !== cell
+        color: "transparent"
+        border.color: Kirigami.Theme.textColor
+        border.width: 3
+        radius: 4
     }
 }

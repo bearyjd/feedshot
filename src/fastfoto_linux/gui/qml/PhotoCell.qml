@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
-// One photo of the results grid: its picture, the back beside it when there is one, its name.
+// One photo of the strip: its picture, the back beside it when there is one, its name.
 // A sheet saved whole (not processed) says so over the bottom of its picture, with the reason.
 // A whole page of which only the back could be read shows that back once, labelled as the back.
 Item {
@@ -19,10 +19,6 @@ Item {
     required property string reason
     required property bool backOnly
 
-    property var editReview: null
-    property int photoRow: -1
-    property bool reviewEligible: false
-    property string reviewReason: ""
     property bool showEnhanced: false
     readonly property string pictureUrl: showEnhanced && hasEnhanced ? enhancedUrl : frontUrl
 
@@ -39,8 +35,7 @@ Item {
             Layout.fillHeight: true
             spacing: Kirigami.Units.smallSpacing
 
-            // The front always gets the same frame, and the back its own fixed room whether
-            // or not there is one, so every cell is laid out alike.
+            // The front gets all the room of the strip that a back, if there is one, leaves.
             Item {
                 objectName: "frontFrame"
                 Layout.fillWidth: true
@@ -117,8 +112,9 @@ Item {
             }
 
             Item {
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+                Layout.preferredWidth: Math.min(Kirigami.Units.gridUnit * 3, cell.width * 0.3)
                 Layout.fillHeight: true
+                visible: cell.hasBack
 
                 ColumnLayout {
                     anchors.top: parent.top
@@ -130,7 +126,7 @@ Item {
                     Image {
                         objectName: "backImage"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Kirigami.Units.gridUnit * 4
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 3
                         source: cell.backUrl
                         sourceSize.width: 128
                         sourceSize.height: 128
@@ -149,33 +145,11 @@ Item {
             }
         }
 
-        QQC2.Button {
-            objectName: "reviewRedEyesButton"
-            Layout.alignment: Qt.AlignHCenter
-            visible: cell.editReview !== null
-            text: qsTr("Edit photo")
-            enabled: cell.reviewEligible && cell.editReview !== null && !cell.editReview.busy
-            Accessible.name: qsTr("Edit photo")
-            Accessible.description: cell.title + ". " + cell.reviewReason
-            onClicked: cell.editReview.openPhoto(cell.photoRow)
-            QQC2.ToolTip.visible: hovered && cell.reviewReason !== ""
-            QQC2.ToolTip.text: cell.reviewReason
-        }
-        QQC2.Label {
-            Layout.fillWidth: true
-            visible: cell.editReview !== null && !cell.reviewEligible
-            text: cell.reviewReason
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            font: Kirigami.Theme.smallFont
-        }
         QQC2.Label {
             Layout.fillWidth: true
             text: cell.title
             textFormat: Text.PlainText
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
             horizontalAlignment: Text.AlignHCenter
         }
     }

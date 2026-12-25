@@ -40,6 +40,42 @@ class ReviewState:
     draft: DocumentDraft
     focus: int = 1
     flagged_only: bool = False
+    checked: frozenset[int] = frozenset()  # flagged pages the user has decided about
+
+    @property
+    def to_check(self) -> tuple[int, ...]:
+        """The pages that need a look, in review order: flagged, in a PDF, not decided about yet.
+
+        The flags of a page that is left out only explain why it is, so they ask nothing.
+        """
+        order = self.draft.order or tuple(range(1, len(self.draft.pages) + 1))
+        return tuple(number for number in order if self._needs_a_look(number))
+
+    def _needs_a_look(self, number: int) -> bool:
+        page = self.draft.pages[number - 1]
+        return bool(page.flags) and number not in self.checked and self.draft.is_included(page)
+
+    def keep(self, number: int) -> "ReviewState":
+        """Keep the page and go to the next one that needs a look."""
+        return self._decide(number, included=True)
+
+    def remove(self, number: int) -> "ReviewState":
+        """Leave the page out; when it needed a look, go to the next one that does."""
+        return self._decide(number, included=False)
+
+    def _decide(self, number: int, *, included: bool) -> "ReviewState":
+        page = self._page(number)
+        asked = self._needs_a_look(number)
+        decided = replace(self, focus=number, checked=self.checked | {number})
+        if self.draft.is_included(page) is not included:
+            decided = replace(decided, draft=draft_edit.set_included(self.draft, number, included))
+        waiting = decided.to_check
+        if not asked or not waiting:
+            return decided
+        order = self.draft.order or tuple(range(1, len(self.draft.pages) + 1))
+        here = order.index(number)
+        after = [other for other in waiting if order.index(other) > here]
+        return replace(decided, focus=(after or waiting)[0])
 
     def toggle(self, number: int) -> "ReviewState":
         page = self._page(number)
@@ -115,6 +151,7 @@ class ReviewItem:
     crop_text: str = ""
     despeckle_text: str = ""
     deskew_text: str = ""
+    to_check: bool = False
 
 
 GLASS_TEXT = "a line on many pages: clean the scanner's glass"
@@ -243,6 +280,7 @@ def review_items(
         page.number: number for number, part in enumerate(output, 1) for page, _turns in part.pages
     }
     starts = {part.pages[0][0].number for part in output[1:]}
+    waiting = frozenset(state.to_check)
     rows = []
     for order_index, number in enumerate(draft.order or tuple(range(1, len(draft.pages) + 1))):
         page = draft.pages[number - 1]
@@ -272,6 +310,7 @@ def review_items(
                 CROP_TEXT if cropped else "",
                 despeckle_words(draft, colour[1]),
                 deskew_words(draft.edits.get(number, PageEdit()).deskew_tenths),
+                number in waiting,
             )
         )
     return tuple(rows)
@@ -281,7 +320,7 @@ def review_summary(state: ReviewState) -> str:
     draft = state.draft
     count = len(draft_edit.parts(draft))
     removed = sum(not draft.is_included(page) for page in draft.pages)
-    flagged = sum(bool(page.flags) for page in draft.pages)
+    flagged = len(state.to_check)
     pdfs = "PDF" if count == 1 else "PDFs"
     summary = f"{len(draft.pages)} pages → {count} {pdfs} · {removed} removed · {flagged} to check"
     return f"{summary} · {GLASS_TEXT}" if glass_line_pages(draft) else summary

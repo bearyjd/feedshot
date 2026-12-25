@@ -209,6 +209,8 @@ def _saved(document: DocumentResult, result: DocumentSessionResult) -> Banner:
     # An error that is behind us (the PDF was made on a second try) is not a reason to name now.
     reason = None if result.raw_reason is DocumentRawReason.ERROR else result.raw_reason
     note = _raw_note(result.raw_dir, reason)
+    if result.raw_reason is DocumentRawReason.REVIEW:  # "Edit pages" is right beside it
+        note = " The scanned pages are kept."
     if item.glass_text:
         note = f" {item.glass_text}.{note}"
     if len(items) > 1:

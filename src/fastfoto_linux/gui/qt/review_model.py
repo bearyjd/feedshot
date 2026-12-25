@@ -32,6 +32,7 @@ _FIELDS: dict[str, Callable[[ReviewItem], object]] = {
     "cropped": lambda item: item.cropped,
     "despeckleText": lambda item: item.despeckle_text,
     "deskewText": lambda item: item.deskew_text,
+    "toCheck": lambda item: item.to_check,
 }
 
 

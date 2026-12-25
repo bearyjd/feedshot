@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
-// The PDFs this run made: file name, pages, blank pages left out, searchable text, and Open.
+// The PDFs of this scan, in the side panel: file name, pages, blank pages left out, searchable
+// text, and Open.
 ColumnLayout {
     id: results
 
@@ -42,8 +43,9 @@ ColumnLayout {
 
         QQC2.Button {
             objectName: "reviewAgainButton"
-            text: qsTr("Review again")
-            Accessible.name: qsTr("Review again")
+            text: qsTr("Edit pages")
+            icon.name: "document-edit"
+            Accessible.name: qsTr("Edit pages")
             visible: bridge.review.canReopen
             onClicked: bridge.review.reopen()
         }
@@ -190,16 +192,6 @@ ColumnLayout {
                     }
                 }
             }
-        }
-
-        Kirigami.PlaceholderMessage {
-            objectName: "documentsPlaceholder"
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
-            icon.name: "x-office-document"
-            text: qsTr("No documents yet")
-            explanation: qsTr("Load the pages in the feeder, check the settings and press Scan. The PDF appears here when it is made.")
         }
     }
 }

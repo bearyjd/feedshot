@@ -9,9 +9,7 @@ from tests.gui.qt import require_qt
 require_qt()
 
 from PIL import Image
-from PySide6.QtCore import Qt
 from PySide6.QtQml import QQmlProperty, qmlContext
-from PySide6.QtTest import QTest
 
 from fastfoto_linux.documents import CleanupPolicy, ColourMode, ColourPolicy, DespeckleStatus
 from fastfoto_linux.documents.auto_colour import ColourDecision, ColourReason
@@ -19,7 +17,7 @@ from fastfoto_linux.gui.qt.review_view import DOCUMENT_FILE_ERROR
 from fastfoto_linux.gui.review import ReviewState
 from fastfoto_linux.gui.reviewjobs import PreviewCompletion
 from tests.gui.qt import test_qml_documents, test_qml_review_window
-from tests.gui.qt.qt_helpers import child, click, invoke, settle
+from tests.gui.qt.qt_helpers import child, click, settle
 from tests.gui.qt.test_qml_review_cleanup import choose, deliver
 
 pytestmark = pytest.mark.usefixtures("kirigami", "ocrmypdf_comes_with_the_app")
@@ -65,8 +63,7 @@ def open_output_preview(window, bridge, worker, number):
     """Open that page's dialog on its output view and return the request sent."""
     child(window, "reviewGrid").setProperty("currentIndex", number - 1)
     bridge.review.focus(number)
-    invoke(child(window, "reviewGrid"), "forceActiveFocus")
-    QTest.keyClick(window, Qt.Key.Key_Return)
+    settle()
     choose(child(window, "reviewPreviewViewBox"), 1)
     request = worker.calls[-1][1][0]
     assert request.view == "output" and request.number == number
