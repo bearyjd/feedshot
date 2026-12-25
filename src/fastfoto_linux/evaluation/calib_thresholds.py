@@ -1,9 +1,9 @@
 """The roadmap section 4.9 acceptance table as data, and the judge that applies it.
 
 Constants of the features were tuned on synthetic data only; this table is what a human run on a
-real corpus is measured against. ``judge`` compares a feature's metrics (as reported, already
-rounded) with each criterion: ``pass``, ``fail``, ``insufficient_data`` (the number is missing)
-or ``not_applicable`` (a human judgement, not automated).
+real corpus is measured against. ``judge`` compares a feature's metrics (at full precision;
+only the report is rounded) with each criterion: ``pass``, ``fail``, ``insufficient_data`` (the
+number is missing) or ``not_applicable`` (a human judgement, not automated).
 """
 
 import operator

@@ -1,4 +1,4 @@
-<!-- Generated: 2026-10-17 | Files scanned: 33 | Token estimate: ~850 -->
+<!-- Generated: 2026-12-23 | Files scanned: 53 | Token estimate: ~850 -->
 <!-- AUTO-GENERATED -->
 # Desktop app (src/fastfoto_linux/gui/)
 
@@ -13,15 +13,19 @@ Three layers; only `qt/` imports PySide6 (excluded from the main coverage run, t
 - Forms/validation: `form.py:ScanForm`, `docform.py:DocumentForm`, `validate_document_form`, `to_document_settings`
 - Text/banners: `report.py` (`Banner`, `result_banner`, `error_banner`), `docreport.py`
 - Items: `photos.py:PhotoItem`, `documents.py:DocumentItem`; `prefs.py` (load/save forms and mode, JSON in user config); `doctools.py` (Documents-mode seams the tests replace)
+- Document review: `review.py` (state), `reviewside.py` (lifecycle), `reviewjobs.py` (worker jobs), `reviewcrop.py`, `reviewdeskew.py`, `reviewdelete.py` (delete saved originals), `reviewnames.py`
+- Photo editor: `photoeditside.py` (lifecycle), `photoeditjobs.py`, `photoeditgeometry.py`, `photoeditaspect.py`/`photoeditaspectactions.py`, `photoeditcolor.py`, `photoeditpresets.py`, `photoeditcoords.py`
+- Scanner power: `power.py`, `power_recovery.py`
 
 ## Qt bridge (gui/qt/)
 - `app.py:main` (engine, Kirigami check, signal handling, error dialog); `bridge.py:Bridge(QObject)` exposes controller to QML
-- `photos_model.py`, `documents_model.py:DocumentsModel`, `documents_view.py:DocumentsView`
+- `list_model.py` (shared base of the list models), `photos_model.py`, `documents_model.py:DocumentsModel`, `review_model.py`, `documents_view.py:DocumentsView`
 - `translation.py`: loads the packaged `.qm` of the chosen interface language (allowlist, size limit, English on any failure); `translate_message` for Python text. Plain-Python side: `gui/i18n.py` (languages, `QT_TRANSLATE_NOOP`), catalogs in `gui/translations/`, workflow in `docs/translating.md`
 - `messages.py`: Qt message filter (`install_message_filter`, `filtering_handler`, `is_known_noise`) drops known harmless Qt warnings, passes the rest through
+- `review_view.py`, `review_deskew_view.py`; `photo_edit_view.py`, `photo_color_view.py`, `photo_aspect_view.py`; `power_view.py`, `languages_view.py`; `slotargs.py` (strict arguments of destructive slots)
 
 ## QML (gui/qml/)
-`Main.qml` (Kirigami.ApplicationWindow, `pageStack.initialPage: ScanPage`) -> `ScanPage.qml`; `ModeSwitch.qml`; `FormPanel.qml` / `DocumentFormPanel.qml`; `ResultsView.qml` / `DocumentsView.qml`; `PhotoCell.qml`.
+`Main.qml` (Kirigami.ApplicationWindow, `pageStack.initialPage: ScanPage`) -> `ScanPage.qml`; `ModeSwitch.qml`; `FormPanel.qml` / `DocumentFormPanel.qml` (with the shared `FormCheckBox.qml` and `ErrorLabel.qml`); `ResultsView.qml` / `DocumentsView.qml`; `PhotoCell.qml`. Review: `ReviewPage.qml`, `ReviewCell.qml`, `PreviewDialog.qml`. Photo editor: `PhotoEditPage.qml`, `PhotoEditCanvas.qml`, `Photo{Tone,WhiteBalance,Detail,Geometry}Controls.qml` (the first three use `PhotoSlider.qml`). Also `ScannerSettingsPage.qml`, `OcrLanguagePicker.qml`.
 
 ## State machine
 IDLE -> CHECKING -> READY | NO_SCANNER; READY -> SCANNING -> PROCESSING -> DONE; SCANNING|PROCESSING -> CANCELLING -> CANCELLED|DONE; any run may end FAILED. Kept pages of a cancelled/failed scan can go straight to PROCESSING. Table: `state.py:_TRANSITIONS`.

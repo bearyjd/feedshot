@@ -1,4 +1,4 @@
-<!-- Generated: 2026-10-17 | Files scanned: 122 | Token estimate: ~950 -->
+<!-- Generated: 2026-12-23 | Files scanned: 236 | Token estimate: ~950 -->
 <!-- AUTO-GENERATED -->
 # Architecture
 
@@ -25,13 +25,15 @@ Scanner path: `scanimage` (SANE epsonds) + preloaded USB gap shim (USB), or SANE
 Flatpak (`packaging/flatpak/*.yml`) bundles app, SANE, shim, tesseract. `tools/install-desktop.sh` is the user-level installer (venv + shim + menu entry).
 
 ## Modules (src/fastfoto_linux/)
-- `scanner/` transport: `target.resolve_target` (USB vs net), `job.ScanJob/build_argv/build_env`, `run.run_scan`, `precheck.check_scanner`, `unstick.ensure_ready`, `libusb`, `usb.find_usb_scanners`, `network`, `shim_trust.select_shim`, `unclean`, `stderr_monitor`, `errors`
+- `scanner/` transport: `target.resolve_target` (USB vs net), `job.ScanJob/build_argv/build_env`, `run.run_scan`, `precheck.check_scanner`, `unstick.ensure_ready`, `libusb`, `usb.find_usb_scanners`, `network`, `shim_trust.select_shim`, `unclean`, `stderr_monitor`, `errors`; power timers `power`, `power_types`, `power_parse` over `maintenance` (ESC/I-2 exchanges), with `recovery` (durable notes after a crash)
 - `session/` UI-neutral orchestration: `run.run_session`, `documents.run_document_session`, `scanning` (shared scan/settle), `raw` (raw folder), `request` (`ScanRequest`, `DocumentScanRequest`, `RawPolicy`), `result`
 - `pipeline/` photos: `process.process_pages`, `sides` (`iter_photos`, `Photo`, `BackPolicy`), `crop`, `side_order`, `ink`, `io`, `issues`, `unprocessed`, `print_sizes`, `geometry`
 - `enhance/` `orient`, `restore`/`restore_cast`, `redeye`, `faces` (YuNet), `fullres`
+- `photo_edits/` recoverable photo editing: `model`/`recipe` (JSON recipe), `source`, `render`, `color`, `detail`, `geometry`, `straighten`, `store`, `results`, `metadata`, `png_guard`
 - `output/` `writer.write_photo/write_unprocessed`, `naming`, `metadata` (EXIF/XMP), `files`, `errors`
 - `documents/` PDF pipeline (see documents.md)
-- `library/` existing-library tools for `ffscan library`: `plan`, `decide`, `apply`, `jpeg_exif`, `png_exif` (PNG `eXIf` patching), `image_format` (suffix/magic dispatch), `tiff`, `safety`, `confine`, `walk`, `manifest`, `fdio`
+- `library/` existing-library tools for `ffscan library`: `plan`, `decide`, `apply`, `jpeg_exif`, `png_exif` (PNG `eXIf` patching), `image_format` (suffix/magic dispatch), `tiff`, `safety`, `confine`, `walk`, `manifest`, `fdio`, `plan_format`, `planout` (plan file), `summary`, `stopping` (worker processes), `tags`, `xmp_scan`, `exif_errors`
+- `evaluation/` offline `ffscan eval`, ships no data: `redeye_*` (red-eye harness), `corpus_*` (rights-checked corpus manifest), `calib_*` (calibration features and thresholds), `stats`
 - `cli/` `app` (parser, exit codes), `cmd_*`, `options`, `doc_options`, `*_summary`, `errors`
 - `gui/` see gui.md; `models/` YuNet ONNX + licence; `imaging.py` shared image helpers
 <!-- /AUTO-GENERATED -->

@@ -47,6 +47,8 @@ exclude_docs: |
   ENV.md
   release-process.md
   flathub-submission.md
+  accessibility.md
+  translating.md
   *.pdf
   *.lock
 

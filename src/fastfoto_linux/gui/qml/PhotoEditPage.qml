@@ -69,14 +69,9 @@ Kirigami.Page {
             wrapMode: Text.WordWrap
             color: Qt.tint(Kirigami.Theme.neutralTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.6))
         }
-        QQC2.Label {
+        ErrorLabel {
             objectName: "photoEditError"
-            Layout.fillWidth: true
-            visible: editor.error !== ""
             text: editor.error
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
         RowLayout {
             Layout.fillWidth: true

@@ -43,8 +43,8 @@ trust the software with irreplaceable originals. Keep your prints.
   600 dpi scan. Strong settings remove real texture or add halos.
 - **PDF/A is not offered.** No PDF/A code or flag exists.
 - **Export presets:** the `lossless` preset writes very large files, and the writer has no output
-  size cap (about 100 MB for a 1200 dpi photo). The `small` preset does not sharpen again after it
-  shrinks the picture, and its sharpening amount is UNCALIBRATED (synthetic edge-width proxy only).
+  size cap (about 100 MB for a 1200 dpi photo). The `small` preset sharpens a photo only when it
+  shrank it, and its sharpening amount is UNCALIBRATED (synthetic edge-width proxy only).
 - **PNG masters:** the photo editor opens only 8-bit RGB PNG files and skips other PNGs, including
   animated ones.
 - **Edit recipes** newer than your app version are rejected by older versions; the JPEG itself stays

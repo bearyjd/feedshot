@@ -86,7 +86,8 @@ uv run ffscan eval deskew --corpus DIR    # also autocolour, wb, detail; see doc
   `enhanced: N (M unchanged)`). If the orienter or an enhancer fails, the sheet keeps its
   original, loses only the `_a` copy and the exit code is 1. `--no-orient`, `--no-restore` and
   `--enhanced-only` switch parts off; `--redeye` adds red-eye removal to the enhanced copy and is off by default
-  because roughly one fix in six is visibly wrong.
+  because roughly one fix in six is visibly wrong. `--restore-clahe` (mild local contrast),
+  `--restore-max-gain` and `--restore-saturation-gain` tune the colour restoration.
 - A sheet whose photo cannot be found (two items fed together, say) is not lost or skipped: its
   whole pages are saved in its place in the sequence as `Album_0004_unprocessed.jpg` (the front)
   and `Album_0004_unprocessed_b.jpg` (the back, unless `--backs never`; with `auto` the back is

@@ -123,6 +123,40 @@ def test_an_extra_file_with_only_blank_lines_adds_no_pattern(repo: Path, tmp_pat
     assert result.returncode == 0, result.stderr
 
 
+def test_an_extra_file_with_crlf_line_endings_still_matches(repo: Path, tmp_path_factory) -> None:
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_bytes(f"other-value\r\n{SECRET}\r\nlast-value\r\n".encode())
+    _commit(repo, f"unit {SECRET} in the middle\n")
+    result = _scan(repo, extra)
+    assert result.returncode == 1
+    assert SECRET in result.stderr
+
+
+def test_blank_crlf_lines_in_the_extra_file_add_no_pattern(repo: Path, tmp_path_factory) -> None:
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_bytes(f"\r\n{SECRET}\r\n  \r\n\r\n".encode())
+    _commit(repo, "fine\n")
+    result = _scan(repo, extra)
+    assert result.returncode == 0, result.stderr
+
+
+def test_an_extra_file_with_a_byte_order_mark_still_matches(repo: Path, tmp_path_factory) -> None:
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_bytes(f"{SECRET}\r\n".encode("utf-8-sig"))
+    _commit(repo, f"unit {SECRET} in the middle\n")
+    assert _scan(repo, extra).returncode == 1
+
+
+def test_a_first_line_with_only_a_byte_order_mark_adds_no_pattern(
+    repo: Path, tmp_path_factory
+) -> None:
+    extra = tmp_path_factory.mktemp("extra") / "patterns"
+    extra.write_bytes(f"\r\n{SECRET}\r\n".encode("utf-8-sig"))
+    _commit(repo, "fine\n")
+    result = _scan(repo, extra)
+    assert result.returncode == 0, result.stderr
+
+
 def test_a_run_from_a_subfolder_scans_the_whole_repository(repo: Path) -> None:
     _commit(repo, f"ip {LAN}\n")
     subfolder = repo / "packaging"

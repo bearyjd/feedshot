@@ -1,4 +1,4 @@
-<!-- Generated: 2026-10-17 | Files scanned: 28 | Token estimate: ~1000 -->
+<!-- Generated: 2026-12-23 | Files scanned: 53 | Token estimate: ~1000 -->
 <!-- AUTO-GENERATED -->
 # Documents pipeline (src/fastfoto_linux/documents/)
 
@@ -12,7 +12,7 @@ Stages inside analyse (per sheet, duplex pair together) and write:
 1. Load: `loader.py:load_page` -> `LoadedPage` (`inspect_page`, `require_size`); PNG only
 2. Trim: `trim.py:trim_page` -> `Trimmed`; backing band `band.py:band_cut`/`EdgeRule`/`backing_mask`; safety check `guard.py:holds_content`; scanner streak `streak.py:streak_pixels`/`with_streak`
 3. Blank: `blank.py:is_blank_beside` (thin wrapper) -> `assess.py:blank_verdict` (`BlankVerdict`, the only blank decision); skipped when `keep_blank`
-   - marks `marks.py:find_marks` -> `Mark` (`imaging.py:darkest_channel`, `BLANK_MARGIN_MM`); holes `holes.py:all_are_holes`, `hole_report`
+   - marks `marks.py:find_marks` -> `Mark` (`imaging.py:darkest_channel`, `BLANK_MARGIN_MM`); holes `holes.py:hole_report`
 4. Flags (explain, never drop/keep): `assess.py:assess_page` -> `PageAssessment`; `draft.py:Flag`, `BoxN` (mark box), `PageAnalysis.flags/ink/describe()`
    - `bleed.py`: `show_through`, `set_off`, `frame_boxes`; `inkmap.py`: `ink_map` (20 dpi `InkMap`), `hit_rates`, `lies_on`
    - `neighbours.py:with_neighbour_flags`: SET_OFF from neighbouring sheets, once all sheets are analysed
@@ -20,7 +20,12 @@ Stages inside analyse (per sheet, duplex pair together) and write:
 6. Assemble (write): `pdf.py:assemble_pdf` (img2pdf, no re-encode)
 7. OCR (write): `ocr.py:run_ocr` -> `OcrOutcome` (`OcrMode`, `OcrStatus`, `validate_langs`); failure falls back to plain PDF
    - tools: `ocr_tools.py` (`find_ocrmypdf`, `find_tesseract`, `ocr_missing_parts`, `ocr_environment`); version gates `ocr_version.py` (`ocrmypdf_version`, `accepts_rasterizer`); exit-code text `ocr_codes.py:describe_exit`
-8. Publish (write): `publish.py:publish_pdf` / `require_output_folder` (no overwrite)
+8. Publish (write): `publish.py:publish_pdfs` / `require_output_folder` (no overwrite)
+
+Optional page edits and review:
+- `auto_colour.py` (per-page output choice), `cleanup.py`/`cleanup_tables.py` (paper whitening), `despeckle.py`, `deskew.py` (measure), `deskew_warp.py` (turn), `deskew_tables.py`, `deskew_draft.py` (seed a draft's tilts), `page_crop.py:edited_page` (crop, turn and tilt in one sequence)
+- `draft_edit.py`: pure edits of a draft; `draft_store.py`: the `review.json` sidecar, read by `draft_json.py`, written by `draft_encode.py`, with fields in `cleanup_json.py` and `deskew_json.py`; `thumbs.py`; `private_io.py` (owner-only files)
+- `ocr_languages.py` (local models, private copy for each run), `ocr_downloads.py` (explicit pinned downloads)
 
 Support: `units.py:mm_to_px`; errors `errors.py` (`DocumentError`, `AllPagesBlankError`, `OcrMissingError`, `DocumentCancelledError`, `DocumentSettingsError`, ...). Public names re-exported in `documents/__init__.py`.
 
@@ -28,6 +33,6 @@ Support: `units.py:mm_to_px`; errors `errors.py` (`DocumentError`, `AllPagesBlan
 - Session: `session/documents.py:run_document_session` (scan -> `build_document` -> settle raw; `build_document` is injectable); request `session/request.py:DocumentScanRequest`; result `DocumentSessionResult`, `DocumentRawReason`
 - CLI: `cli/cmd_doc.py` (`ffscan doc process|scan`: `run_process`, `run_scan_command`, `process_command`); options `cli/doc_options.py` (`add_document_options`, `add_document_scan_options`, `build_settings`); summaries `cli/doc_summary.py`
 - GUI: `gui/docform.py`, `gui/docside.py`, `gui/docreport.py`, `gui/documents.py`
-- Export presets: `DocumentSettings.preset` (write-time only), `encode.py:encode_page(preset=)`; `docs/design/export-presets.md`
+- Export presets: `DocumentSettings.preset` (used by analysis and write; never stored in `review.json`), `encode.py:encode_page(preset=)`; `docs/design/export-presets.md`
 - Design notes: `docs/design/documents.md`
 <!-- /AUTO-GENERATED -->

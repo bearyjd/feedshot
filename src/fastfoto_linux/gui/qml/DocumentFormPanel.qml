@@ -53,16 +53,12 @@ QQC2.ScrollView {
             }
         }
 
-        QQC2.Label {
+        ErrorLabel {
             objectName: "docFolderError"
-            Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 16
             Layout.minimumWidth: 0
-            visible: bridge.form.output_folder !== "" && panel.error("output_folder") !== ""
+            visible: bridge.form.output_folder !== "" && text !== ""
             text: panel.error("output_folder")
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
 
         QQC2.TextField {
@@ -77,16 +73,11 @@ QQC2.ScrollView {
             onTextEdited: bridge.setDocumentField("name", text)
         }
 
-        QQC2.Label {
+        ErrorLabel {
             objectName: "docNameError"
-            Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 16
             Layout.minimumWidth: 0
-            visible: panel.error("name") !== ""
             text: panel.error("name")
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
 
         QQC2.Label {
@@ -230,25 +221,12 @@ QQC2.ScrollView {
             font: Kirigami.Theme.smallFont
         }
 
-        QQC2.CheckBox {
-            id: docDespeckleBoxControl
+        FormCheckBox {
             objectName: "docDespeckleBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Remove specks (black and white pages)")
             checked: bridge.documents.form.despeckle ?? false
             enabled: panel.editable
-            Accessible.name: qsTr("Remove specks (black and white pages)")
             onToggled: bridge.setDocumentField("despeckle", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: docDespeckleBoxControl.indicator.width + docDespeckleBoxControl.spacing
-                text: docDespeckleBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: docDespeckleBoxControl.enabled ? 1 : 0.5
-            }
         }
 
         QQC2.Label {
@@ -262,25 +240,12 @@ QQC2.ScrollView {
             color: Qt.alpha(Kirigami.Theme.textColor, 0.75)
         }
 
-        QQC2.CheckBox {
-            id: docDeskewBoxControl
+        FormCheckBox {
             objectName: "docDeskewBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Straighten tilted pages")
             checked: bridge.documents.form.deskew ?? false
             enabled: panel.editable
-            Accessible.name: qsTr("Straighten tilted pages")
             onToggled: bridge.setDocumentField("deskew", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: docDeskewBoxControl.indicator.width + docDeskewBoxControl.spacing
-                text: docDeskewBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: docDeskewBoxControl.enabled ? 1 : 0.5
-            }
         }
 
         QQC2.Label {
@@ -307,25 +272,12 @@ QQC2.ScrollView {
             onActivated: bridge.setDocumentField("dpi", currentValue)
         }
 
-        QQC2.CheckBox {
-            id: docBothSidesBoxControl
+        FormCheckBox {
             objectName: "docBothSidesBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Both sides (drop blank pages)")
             checked: bridge.documents.form.both_sides
             enabled: panel.editable
-            Accessible.name: qsTr("Both sides (drop blank pages)")
             onToggled: bridge.setDocumentField("both_sides", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: docBothSidesBoxControl.indicator.width + docBothSidesBoxControl.spacing
-                text: docBothSidesBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: docBothSidesBoxControl.enabled ? 1 : 0.5
-            }
         }
 
         // A detail of "Both sides": set in and smaller, so that it is not read as a second main choice.
@@ -334,25 +286,12 @@ QQC2.ScrollView {
                 implicitWidth: Kirigami.Units.gridUnit
             }
 
-            QQC2.CheckBox {
-                id: docKeepBlankBoxControl
+            FormCheckBox {
                 objectName: "docKeepBlankBox"
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
                 text: qsTr("Keep blank pages")
                 checked: bridge.documents.form.keep_blank
                 enabled: panel.editable
-                Accessible.name: qsTr("Keep blank pages")
                 onToggled: bridge.setDocumentField("keep_blank", checked)
-
-                contentItem: QQC2.Label {
-                    leftPadding: docKeepBlankBoxControl.indicator.width + docKeepBlankBoxControl.spacing
-                    text: docKeepBlankBoxControl.text
-                    textFormat: Text.PlainText
-                    wrapMode: Text.WordWrap
-                    verticalAlignment: Text.AlignVCenter
-                    opacity: docKeepBlankBoxControl.enabled ? 1 : 0.5
-                }
             }
         }
 
@@ -361,25 +300,12 @@ QQC2.ScrollView {
             Kirigami.FormData.label: qsTr("Searchable text")
         }
 
-        QQC2.CheckBox {
-            id: docSearchableBoxControl
+        FormCheckBox {
             objectName: "docSearchableBox"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
             text: qsTr("Searchable text")
             checked: bridge.documents.searchableChecked
             enabled: panel.editable && bridge.documents.ocrAvailable
-            Accessible.name: qsTr("Searchable text")
             onToggled: bridge.setDocumentField("searchable", checked)
-
-            contentItem: QQC2.Label {
-                leftPadding: docSearchableBoxControl.indicator.width + docSearchableBoxControl.spacing
-                text: docSearchableBoxControl.text
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                verticalAlignment: Text.AlignVCenter
-                opacity: docSearchableBoxControl.enabled ? 1 : 0.5
-            }
         }
 
         QQC2.Label {
@@ -401,16 +327,11 @@ QQC2.ScrollView {
             editable: panel.editable
         }
 
-        QQC2.Label {
+        ErrorLabel {
             objectName: "docLangsError"
-            Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 16
             Layout.minimumWidth: 0
-            visible: panel.error("langs") !== ""
             text: panel.error("langs")
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Qt.tint(Kirigami.Theme.negativeTextColor, Qt.alpha(Kirigami.Theme.textColor, 0.3))
         }
     }
 
