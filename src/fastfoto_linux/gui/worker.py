@@ -37,6 +37,12 @@ from fastfoto_linux.gui.photoeditjobs import (
 from fastfoto_linux.gui.power import PowerResult, PowerTools
 from fastfoto_linux.gui.power_recovery import PowerRecovery
 from fastfoto_linux.gui.reviewjobs import DeskewAnswer, PreviewResult, ReviewJobs
+from fastfoto_linux.gui.waker import (
+    Waker,
+    WakeReport,
+    WakeUnansweredError,
+    WakeWaitCancelledError,
+)
 from fastfoto_linux.output import WrittenFiles
 from fastfoto_linux.pipeline.process import ProcessResult, process_pages
 from fastfoto_linux.scanner import ScanTarget, default_shim_candidates, resolve_target
@@ -85,6 +91,7 @@ class WorkerSink(Protocol):
     def on_review_deskew(self, answer: DeskewAnswer) -> None: ...
     def on_photo_edit_result(self, result: PhotoEditResult) -> None: ...
     def on_power(self, answer: PowerResult) -> None: ...
+    def on_wake(self, report: WakeReport) -> None: ...
 
 
 def default_discover() -> ScanTarget:
@@ -106,14 +113,23 @@ class Worker:
         power: PowerTools | None = None,
         photo_edits: PhotoEditTools | None = None,
         photo_cache_dir: Path | None = None,
+        wake: Callable[..., bool] | None = None,
     ) -> None:
-        """The three collaborators default to the real ones, looked up when the worker is made."""
+        """The collaborators default to the real ones, looked up when the worker is made."""
         self._sink = sink
         self._power_tools = power or PowerTools()
         self._power_recovery = PowerRecovery()
         self._discover = default_discover if discover is None else discover
         self._session = run_session if session is None else session
         self._process = process_pages if process is None else process
+        self._waker = Waker(
+            self._report_wake,
+            self._discover,
+            wake=wake,
+            safe=lambda: not self._power_recovery.required,
+        )
+        self.wake = self._waker.wake
+        self.stop_wake = self._waker.stop
         self._lock = threading.Lock()
         self._busy = False
         self._cancel = threading.Event()
@@ -141,7 +157,14 @@ class Worker:
             return self._busy
 
     def check(self) -> None:
-        """Look for the scanner; ``on_scanner`` hears the answer (None: found)."""
+        """Look for the scanner; ``on_scanner`` hears the answer (None: found).
+
+        One that was found is woken next, so that it is ready when Scan is pressed.
+        """
+
+        def found() -> None:
+            self._sink.on_scanner(None)
+            self.wake()
 
         def job(cancel: threading.Event) -> Callable[[], None]:
             try:
@@ -149,7 +172,7 @@ class Worker:
             except Exception as error:
                 logger.info("no scanner: %s", error)
                 return functools.partial(self._sink.on_scanner, error)
-            return functools.partial(self._sink.on_scanner, None)
+            return found
 
         self._require_power_safe()
         self._start(job)
@@ -164,7 +187,11 @@ class Worker:
         errors = validate_syntax(form) if checked else validate(form)
         if errors:
             raise FormInvalidError(errors)
-        self._start(lambda cancel: self._scan(form, cancel))
+        self._start(
+            lambda cancel: self._with_scanner(
+                lambda: self._scan(form, cancel), cancel, SessionResult()
+            )
+        )
 
     def scan_documents(
         self,
@@ -186,7 +213,11 @@ class Worker:
         if errors:
             raise FormInvalidError(errors)
         self._start(
-            lambda cancel: self._scan_documents(form, folder, ocr_available, cancel, review=review)
+            lambda cancel: self._with_scanner(
+                lambda: self._scan_documents(form, folder, ocr_available, cancel, review=review),
+                cancel,
+                DocumentSessionResult(),
+            )
         )
 
     def process_kept(self, kept: SessionResult | DocumentSessionResult) -> None:
@@ -220,7 +251,8 @@ class Worker:
         self._require_power_safe()
         read = self._power_tools.read or read_power_settings
         self._start(
-            lambda cancel: self._power_job(lambda: read(scanner, cancel=cancel)), daemon=False
+            lambda cancel: self._power_job(lambda: read(scanner, cancel=cancel), cancel),
+            daemon=False,
         )
 
     def apply_power(self, scanner: UsbScanner, changes: PowerChanges) -> None:
@@ -228,16 +260,54 @@ class Worker:
         self._require_power_safe()
         apply = self._power_tools.apply or apply_power_settings
         self._start(
-            lambda cancel: self._power_job(lambda: apply(scanner, changes, cancel=cancel)),
+            lambda cancel: self._power_job(lambda: apply(scanner, changes, cancel=cancel), cancel),
             daemon=False,
         )
 
     def _require_power_safe(self) -> None:
         self._power_recovery.require()
 
-    def _power_job(self, action: Callable[[], PowerSnapshot]) -> Callable[[], None]:
+    def _report_wake(self, report: WakeReport) -> None:
+        self._sink.on_wake(report)
+
+    def _with_scanner(
+        self,
+        scan: Callable[[], Callable[[], None]],
+        cancel: threading.Event,
+        nothing: SessionResult | DocumentSessionResult,
+    ) -> Callable[[], None]:
+        """Run ``scan`` once a wake that is under way has ended; no other starts until it is done.
+
+        The page hears the WAITING stage if that takes noticeable time. When the user gives up
+        waiting, or the scanner did not answer, it hears ``nothing`` (an empty result) saying so.
+        """
         try:
-            result = PowerResult(snapshot=action())
+            with self._waker.hold(cancel, lambda: self._sink.on_stage(Stage.WAITING)):
+                return scan()
+        except WakeWaitCancelledError:
+            return functools.partial(self._sink.on_finished, replace(nothing, cancelled=True))
+        except WakeUnansweredError as error:
+            return functools.partial(self._sink.on_finished, replace(nothing, error=error))
+
+    def _watching(self, device: str) -> Callable[[Stage], None]:
+        """The sink's ``on_stage``, noting that ``device`` was in use until its pages were in."""
+
+        def on_stage(stage: Stage) -> None:
+            if stage is Stage.PROCESSING:
+                self._waker.contacted(device)
+            self._sink.on_stage(stage)
+
+        return on_stage
+
+    def _power_job(
+        self, action: Callable[[], PowerSnapshot], cancel: threading.Event
+    ) -> Callable[[], None]:
+        try:
+            with self._waker.hold(cancel):
+                self._waker.require_answer(cancel)
+                snapshot = action()
+                self._waker.contacted(snapshot.scanner.sane_usb_device_name())
+            result = PowerResult(snapshot=snapshot)
         except Exception as error:
             self._power_recovery.observe(error)
             result = PowerResult(error=error)
@@ -258,14 +328,16 @@ class Worker:
 
     @property
     def alive(self) -> bool:
-        """True while the job's thread is still running (it may have been cancelled already)."""
+        """True while the thread of a job or of a wake is still running (it may have been told to
+        stop already): it reports to the sink."""
         thread = self._thread
-        return thread is not None and thread.is_alive()
+        return self._waker.alive or (thread is not None and thread.is_alive())
 
     def join(self, timeout: float | None = None) -> None:
         thread = self._thread
         if thread is not None:
             thread.join(timeout)
+        self._waker.join(timeout)
 
     def _start(self, job: _Job, *, daemon: bool = True) -> None:
         with self._lock:
@@ -299,7 +371,7 @@ class Worker:
             request,
             on_page=sink.on_page,
             on_photo=sink.on_photo,
-            on_stage=sink.on_stage,
+            on_stage=self._watching(request.target.device),
             cancel=cancel,
         )
         return functools.partial(sink.on_finished, result)
@@ -339,7 +411,7 @@ class Worker:
         result = self._document_session(
             request,
             on_page=self._sink.on_page,
-            on_stage=self._sink.on_stage,
+            on_stage=self._watching(request.target.device),
             cancel=cancel,
             build=self._reporting_build(),
             analyse=analyse_and_seed,

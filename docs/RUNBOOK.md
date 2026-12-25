@@ -65,6 +65,28 @@ sending a transfer that timed out part-way (`FF680W_OUT_FINISH_MS`). Details:
 - The shim must be loaded by the process that talks to the scanner. Setting `LD_PRELOAD` in a
   different shell does nothing.
 
+## The scan is slow to start
+
+The desktop app wakes a USB scanner when it opens (and after **Check again**), and again when you
+come back to it more than a minute after it last spoke to the scanner. It sends only a hello and a
+goodbye, so no paper moves, and it does not keep the scanner awake after that. The button says
+**Waking scanner…** if this takes more than about half a second; pressing it then starts the scan
+once the scanner is awake. A wake that fails shows no message until you press **Scan**.
+Opening the app wakes the scanner even if you only want to look at old scans.
+
+To see which step is slow:
+
+- **Desktop app:** open **Scanner settings** after a scan and look at **How long the last start
+  took**. It has the seconds for waking the scanner, checking that it answers, connecting for the
+  scan (`scanimage` starting and opening the scanner) and the first page (from there until its file
+  is finished, one side of a sheet). It is kept until the app is closed. A scan
+  that failed or was cancelled while scanning is not counted.
+- **Command line:** `ffscan scan -v` and `ffscan doc scan -v` print lines that begin with
+  `start timing:`. They have no early wake, so a sleeping scanner shows up in the scanner check.
+
+`FF680W_NO_PRECHECK=1` turns the early wake off together with the check before a scan. Neither is
+used for network scanners.
+
 ## Scanner stuck, for example after sleep
 
 A failed send can leave the scanner half-way through a command, so that it swallows every later byte.
@@ -79,6 +101,8 @@ A failed send can leave the scanner half-way through a command, so that it swall
 - Silent with no note: nothing is sent, because another device may be using it. The message is
   "The scanner isn't answering. It may be busy with another device, or stuck — switch it off and on,
   then try again." (exit 3). Switch it off and on.
+- The desktop app's early wake never sends padding. With the note it leaves the scanner to the check
+  before the scan.
 - Last resort, when you know nothing else uses the scanner: `FF680W_FORCE_UNSTICK=1` sends the
   padding without a note.
 - `FF680W_NO_PRECHECK=1` turns the check off. The check also needs libusb and is skipped without it

@@ -27,7 +27,7 @@ _TRANSPORT_NAMES = {
     "fastfoto_linux.scanner.run": ("run_scan",),
     "fastfoto_linux.session.run": ("run_scan", "check_scanner"),
     "fastfoto_linux.session.documents": ("run_scan", "check_scanner"),
-    "fastfoto_linux.scanner.precheck": ("check_scanner", "open_scanner"),
+    "fastfoto_linux.scanner.precheck": ("check_scanner", "wake_scanner", "open_scanner"),
     "fastfoto_linux.scanner.libusb": ("open_scanner",),
     "fastfoto_linux.scanner.target": ("resolve_target",),
     "fastfoto_linux.scanner.usb": ("find_usb_scanners",),

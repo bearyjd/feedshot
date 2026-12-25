@@ -23,6 +23,11 @@ trust the software with irreplaceable originals. Keep your prints.
 - Observations about the scanner (auto power-off after about an hour, for example) come from testing
   one unit, not from the manufacturer. See the [Runbook](RUNBOOK.md).
 
+- **Early wake:** opening the desktop app wakes a USB scanner even if you only want to look at old
+  scans. While it does (normally seconds, at most about half a minute), another program that wants
+  the scanner is told it is in use. How much time it saves has not been measured on a real scanner
+  yet.
+
 ## Platforms
 
 - **x86_64 only.** The Flatpak is built for x86_64.

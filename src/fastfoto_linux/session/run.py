@@ -18,7 +18,7 @@ from fastfoto_linux.scanner import ScannerError, run_scan
 from fastfoto_linux.scanner.precheck import check_scanner
 from fastfoto_linux.session.raw import create_raw_dir, settle_raw_dir
 from fastfoto_linux.session.request import RawPolicy, ScanRequest
-from fastfoto_linux.session.result import RawReason, SessionResult, Stage
+from fastfoto_linux.session.result import RawReason, SessionResult, Stage, StartTiming
 from fastfoto_linux.session.scanning import (
     PrecheckFn,
     ScanFn,
@@ -52,6 +52,7 @@ class _Outcome:
     process: ProcessResult | None = None
     error: Exception | None = None
     cancelled: bool = False
+    timing: StartTiming | None = None
 
 
 def run_session(  # noqa: PLR0913 - the callbacks are the interface; scan/process are test seams
@@ -144,6 +145,7 @@ def _settle(request: ScanRequest, raw: Path, outcome: _Outcome) -> SessionResult
         error=outcome.error,
         cancelled=outcome.cancelled,
         kept_pages=settled.kept_pages,
+        timing=outcome.timing,
     )
 
 
@@ -162,11 +164,11 @@ def _work(request: ScanRequest, raw: Path, hooks: _Hooks) -> _Outcome:
         processed = _process(scanned.pages, request.settings, hooks)
     except KeyboardInterrupt:  # the front end's signal handler: stop, the pages stay
         logger.debug("the session was interrupted", exc_info=True)
-        return _Outcome(scanned.pages, cancelled=True)
+        return _Outcome(scanned.pages, cancelled=True, timing=scanned.timing)
     except Exception as error:
         logger.debug("the session ended by an exception", exc_info=True)
-        return _Outcome(scanned.pages, error=error)
-    return _Outcome(scanned.pages, processed, scanned.error, processed.cancelled)
+        return _Outcome(scanned.pages, error=error, timing=scanned.timing)
+    return _Outcome(scanned.pages, processed, scanned.error, processed.cancelled, scanned.timing)
 
 
 def _process(pages: tuple[Path, ...], settings: ProcessSettings, hooks: _Hooks) -> ProcessResult:

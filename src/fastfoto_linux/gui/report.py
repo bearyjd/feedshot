@@ -31,6 +31,7 @@ _RAW_REASONS = {
 
 # Marked for translation; the text is looked up where it reaches the window (gui/qt/translation.py).
 CHECKING_SCANNER_TEXT = QT_TRANSLATE_NOOP("messages", "Checking the scanner…")
+WAITING_SCANNER_TEXT = QT_TRANSLATE_NOOP("messages", "Waiting for the scanner to wake…")
 NOT_CHECKED = QT_TRANSLATE_NOOP("messages", "The scanner has not been checked yet.")
 CHECKING_TEXT = QT_TRANSLATE_NOOP("messages", "Looking for the scanner…")
 FOUND_TEXT = QT_TRANSLATE_NOOP("messages", "Scanner found.")

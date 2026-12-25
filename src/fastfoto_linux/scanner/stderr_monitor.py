@@ -3,6 +3,7 @@
 import os
 import re
 import selectors
+import time
 from collections import deque
 from collections.abc import Callable
 from types import TracebackType
@@ -21,6 +22,9 @@ _SANE_STATUS_EOF = 5
 _PAGE_DONE_STATUSES = frozenset({_SANE_STATUS_GOOD, _SANE_STATUS_EOF})
 # Printed by scanimage.c in batch mode, e.g. "Scanned page 3. (scanner status = 0)".
 _SCANNED_PAGE = re.compile(r"Scanned page ([0-9]+)\. \(scanner status = ([0-9]+)\)")
+# Printed in batch mode once the scanner is open and its options are set: "Scanning infinite pages,
+# ..." and then "Scanning page 1".
+_SCANNING_PREFIX = "Scanning "
 # Printed when a batch step fails: "scanimage: sane_start: <sane_strstatus text>". Only the texts of
 # the error statuses count, so a status that is not one (out of documents: the normal end of a
 # batch; cancelled; end of file) or text in another language never stops the wait early.
@@ -60,6 +64,8 @@ class StderrMonitor:
         self._tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
         self.at_eof = False
         self.failure: str | None = None  # the first sane_start/sane_read error scanimage printed
+        self.connected_at: float | None = None  # monotonic: scanimage has opened the scanner
+        self.first_page_at: float | None = None  # monotonic: the first page's file is there
         self.io_error = False  # any sane_start/sane_read line said "Error during device I/O"
 
     def __enter__(self) -> "StderrMonitor":
@@ -101,6 +107,8 @@ class StderrMonitor:
         """Call ``on_progress`` for finished pages whose file exists, in page order."""
         while self._pending_pages and self._job.page_path(self._pending_pages[0]).is_file():
             page = self._pending_pages.popleft()
+            if self.first_page_at is None:
+                self.first_page_at = time.monotonic()
             if self._on_progress is not None:
                 self._on_progress(page)
 
@@ -123,6 +131,8 @@ class StderrMonitor:
         if not line:
             return
         self._tail.append(line)
+        if self.connected_at is None and line.startswith(_SCANNING_PREFIX):
+            self.connected_at = time.monotonic()
         self._note_failure(line)
         match = _SCANNED_PAGE.search(line)
         if match and int(match.group(2)) in _PAGE_DONE_STATUSES:

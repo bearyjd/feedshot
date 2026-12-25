@@ -25,7 +25,7 @@ Scanner path: `scanimage` (SANE epsonds) + preloaded USB gap shim (USB), or SANE
 Flatpak (`packaging/flatpak/*.yml`) bundles app, SANE, shim, tesseract. `tools/install-desktop.sh` is the user-level installer (venv + shim + menu entry).
 
 ## Modules (src/fastfoto_linux/)
-- `scanner/` transport: `target.resolve_target` (USB vs net), `job.ScanJob/build_argv/build_env`, `run.run_scan`, `precheck.check_scanner`, `unstick.ensure_ready`, `libusb`, `usb.find_usb_scanners`, `network`, `shim_trust.select_shim`, `unclean`, `stderr_monitor`, `errors`; power timers `power`, `power_types`, `power_parse` over `maintenance` (ESC/I-2 exchanges), with `recovery` (durable notes after a crash)
+- `scanner/` transport: `target.resolve_target` (USB vs net), `job.ScanJob/build_argv/build_env`, `run.run_scan`, `precheck.check_scanner` and `wake_scanner`, `unstick.ensure_ready`, `libusb`, `usb.find_usb_scanners`, `network`, `shim_trust.select_shim`, `unclean`, `stderr_monitor`, `errors`; power timers `power`, `power_types`, `power_parse` over `maintenance` (ESC/I-2 exchanges), with `recovery` (durable notes after a crash)
 - `session/` UI-neutral orchestration: `run.run_session`, `documents.run_document_session`, `scanning` (shared scan/settle), `raw` (raw folder), `request` (`ScanRequest`, `DocumentScanRequest`, `RawPolicy`), `result`
 - `pipeline/` photos: `process.process_pages`, `sides` (`iter_photos`, `Photo`, `BackPolicy`), `crop`, `side_order`, `ink`, `io`, `issues`, `unprocessed`, `print_sizes`, `geometry`
 - `enhance/` `orient`, `restore`/`restore_cast`, `redeye`, `faces` (YuNet), `fullres`

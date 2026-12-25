@@ -231,6 +231,21 @@ def handle_signals(
     return undo
 
 
+def watch_return(app: Any, bridge: Any) -> Callable[[], None]:
+    """Tell the bridge whenever the user comes back to the app; returns what ends that.
+
+    The state of the whole app is watched, not of its window: the app's own dialogs are no return.
+    """
+    from PySide6.QtCore import Qt  # noqa: PLC0415
+
+    def on_state(state: Any) -> None:
+        if state == Qt.ApplicationState.ApplicationActive:
+            bridge.windowReturned()
+
+    app.applicationStateChanged.connect(on_state)
+    return lambda: app.applicationStateChanged.disconnect(on_state)
+
+
 def _run(run_loop: Callable[[], int]) -> int:
     from fastfoto_linux.gui.qt.messages import install_message_filter  # noqa: PLC0415
 
@@ -261,10 +276,12 @@ def _run_with_engine(run_loop: Callable[[], int]) -> int:
     app = QApplication.instance()
     undo_signals = handle_signals(bridge, app.quit)
     app.aboutToQuit.connect(bridge.shutdown)  # a quit from anywhere stops the job first
-    bridge.checkScanner()
+    stop_watching = watch_return(app, bridge)
+    bridge.checkScanner()  # one that is found is woken at once
     try:
         return run_loop()
     finally:
+        stop_watching()
         try:
             bridge.remember()
             bridge.shutdown()

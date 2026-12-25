@@ -21,12 +21,13 @@ from fastfoto_linux.scanner.libusb import (
     LibusbUnavailableError,
     open_scanner,
 )
-from fastfoto_linux.scanner.unstick import ensure_ready
+from fastfoto_linux.scanner.unstick import ensure_ready, wake_up
 
 logger = logging.getLogger(__name__)
 
 SKIP_ENV_VAR = "FF680W_NO_PRECHECK"
 FORCE_ENV_VAR = "FF680W_FORCE_UNSTICK"  # a last resort: filler for a silent scanner without a note
+WAKE_NOTICE_S = 0.5  # an awake scanner answers at once; a wake longer than this is shown
 _USB_DEVICE = re.compile(r"epsonds:libusb:([0-9]{1,3}):([0-9]{1,3})")
 
 
@@ -39,6 +40,43 @@ def usb_address(device: str) -> tuple[int, int] | None:
 def precheck_applies(device: str, env: Mapping[str, str]) -> bool:
     """True for a USB scanner unless ``FF680W_NO_PRECHECK=1`` turns the check off."""
     return usb_address(device) is not None and env.get(SKIP_ENV_VAR) != "1"
+
+
+def wake_scanner(  # noqa: PLR0913 - keyword-only knobs, most of them test seams
+    device: str,
+    *,
+    env: Mapping[str, str] | None = None,
+    cancel: threading.Event | None = None,
+    opener: Callable[..., Any] | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    on_slow: Callable[[], None] | None = None,
+) -> bool:
+    """Wake the SANE device ``device`` ahead of a scan; True when it answered.
+
+    Only a hello and the goodbye that ends the session are sent, which moves no paper, and never
+    filler, not even with ``FF680W_FORCE_UNSTICK=1``. A scanner our last scan may have left stuck
+    (see ``unclean``) is not spoken to: freeing it is the business of ``check_scanner``, and the
+    note stays for it. False too where the check does not apply or cannot be made. Raises what
+    ``check_scanner`` raises. ``on_slow()`` is called once, after ``WAKE_NOTICE_S``.
+    """
+    environ = os.environ if env is None else env
+    address = usb_address(device)
+    if address is None or not precheck_applies(device, environ):
+        return False
+    recovery.require_address_ready(*address)
+    if unclean.is_marked(*address):
+        logger.debug("the last scan ended badly; the scanner is left to the check before a scan")
+        return False
+    open_ = open_scanner if opener is None else opener
+    try:
+        with open_(*address) as transport:
+            wake_up(
+                transport, cancel=cancel, clock=clock, on_slow=on_slow, slow_after_s=WAKE_NOTICE_S
+            )
+    except CheckUnavailableError as exc:
+        logger.debug("the scanner could not be woken: %s", exc)
+        return False
+    return True
 
 
 def check_scanner(  # noqa: PLR0913 - keyword-only knobs, most of them test seams

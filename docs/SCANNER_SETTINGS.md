@@ -2,7 +2,10 @@
 
 The desktop app can read and change the FF-680W's sleep and AC power-off timers
 through USB. Open **Scanner settings** from the scan page. Opening the page makes
-no scanner connection and changes nothing.
+no scanner connection and changes nothing. (The app itself says hello to the scanner
+when it opens and when you come back to it after a break, to wake it; that changes no
+setting.) The page also shows how long the last start took, step by step; see the
+[Runbook](RUNBOOK.md).
 
 ## Read the scanner's settings
 

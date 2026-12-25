@@ -33,6 +33,19 @@ class RawReason(StrEnum):
 
 
 @dataclass(frozen=True)
+class StartTiming:
+    """Seconds each step up to the first page took, one after the other; None if not measured.
+
+    ``check_s``: the check that the scanner answers. ``connect_s``: scanimage opening it.
+    ``first_page_s``: from there until the first page was finished.
+    """
+
+    check_s: float | None = None
+    connect_s: float | None = None
+    first_page_s: float | None = None
+
+
+@dataclass(frozen=True)
 class SessionResult:
     """How a session ended.
 
@@ -51,6 +64,7 @@ class SessionResult:
     raised so that the raw pages are settled first. ``cancelled`` is True after a cancel or an
     interrupt that stopped something; a cancel that came when nothing was left to stop (the
     last sheet was already being handled) leaves a complete result that is not cancelled.
+    ``timing`` is how long the start took, None unless the scan ran to its end.
     """
 
     process: ProcessResult | None = None
@@ -60,6 +74,7 @@ class SessionResult:
     error: Exception | None = None
     cancelled: bool = False
     kept_pages: tuple[Path, ...] = ()
+    timing: StartTiming | None = None
 
     @property
     def ok(self) -> bool:
@@ -96,6 +111,7 @@ class DocumentSessionResult:
     error: Exception | None = None
     cancelled: bool = False
     kept_pages: tuple[Path, ...] = ()
+    timing: StartTiming | None = None
     draft: DocumentDraft | None = None  # a review: the analysed pages, no PDF yet
 
     @property

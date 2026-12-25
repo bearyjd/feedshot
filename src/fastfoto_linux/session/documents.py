@@ -25,10 +25,16 @@ from fastfoto_linux.scanner import ScannerError, run_scan
 from fastfoto_linux.scanner.precheck import check_scanner
 from fastfoto_linux.session.raw import create_raw_dir, settle_raw_dir
 from fastfoto_linux.session.request import DocumentScanRequest, RawPolicy
-from fastfoto_linux.session.result import DocumentRawReason, DocumentSessionResult, Stage
+from fastfoto_linux.session.result import (
+    DocumentRawReason,
+    DocumentSessionResult,
+    Stage,
+    StartTiming,
+)
 from fastfoto_linux.session.scanning import (
     PrecheckFn,
     ScanFn,
+    Scanned,
     SessionHooks,
     announce_done,
     keep_after_abort,
@@ -59,6 +65,7 @@ class _Outcome:
     draft: DocumentDraft | None = None
     error: Exception | None = None
     cancelled: bool = False
+    timing: StartTiming | None = None
 
 
 def run_document_session(  # noqa: PLR0913 - the callbacks are the interface; scan/build are seams
@@ -127,6 +134,7 @@ def run_document_session(  # noqa: PLR0913 - the callbacks are the interface; sc
 
 def _work(request: DocumentScanRequest, raw: Path, hooks: _Hooks) -> _Outcome:
     """Scan into ``raw`` and make the PDF; never raises an ``Exception``."""
+    scanned = Scanned()
     pages: tuple[Path, ...] = ()
     try:
         scanned = scan_pages(request, raw, hooks, check_scanner)
@@ -143,15 +151,16 @@ def _work(request: DocumentScanRequest, raw: Path, hooks: _Hooks) -> _Outcome:
         hooks.stage(Stage.PROCESSING)
         settings = replace(request.settings, fallback_dpi=request.dpi)
         if request.review:
-            return _Outcome(pages, draft=_analysed(pages, settings, raw, hooks))
+            draft = _analysed(pages, settings, raw, hooks)
+            return _Outcome(pages, draft=draft, timing=scanned.timing)
         document = hooks.build(pages, settings, cancel=hooks.cancel)
     except (KeyboardInterrupt, DocumentCancelledError):  # the front end's signal handler: stop
         logger.debug("the session was stopped", exc_info=True)
-        return _Outcome(pages, cancelled=True)
+        return _Outcome(pages, cancelled=True, timing=scanned.timing)
     except Exception as error:
         logger.debug("the session ended by an exception", exc_info=True)
-        return _Outcome(pages, error=error)
-    return _Outcome(pages, document)
+        return _Outcome(pages, error=error, timing=scanned.timing)
+    return _Outcome(pages, document, timing=scanned.timing)
 
 
 def _analysed(
@@ -189,6 +198,7 @@ def _settle(request: DocumentScanRequest, raw: Path, outcome: _Outcome) -> Docum
         error=outcome.error,
         cancelled=outcome.cancelled,
         kept_pages=settled.kept_pages,
+        timing=outcome.timing,
     )
 
 

@@ -37,6 +37,7 @@ QML_FILES = (
     "DocumentsView.qml",
     "ReviewPanel.qml",
     "ReviewStrip.qml",
+    "StartTimes.qml",
     "ReviewCell.qml",
     "PageView.qml",
 )

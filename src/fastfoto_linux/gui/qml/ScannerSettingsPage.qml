@@ -130,6 +130,9 @@ Kirigami.ScrollablePage {
                 onClicked: page.closeRequested()
             }
         }
+        StartTimes {
+            Layout.fillWidth: true
+        }
         Kirigami.Heading {
             text: qsTr("Interface language")
             level: 2

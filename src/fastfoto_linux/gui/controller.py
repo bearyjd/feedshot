@@ -35,12 +35,14 @@ from fastfoto_linux.gui.report import (
     LOST_TEXT,
     NO_SCANNER_HINT,
     NOT_CHECKED,
+    WAITING_SCANNER_TEXT,
     Banner,
     error_banner,
     error_text,
     scanner_lost,
 )
 from fastfoto_linux.gui.reviewside import ReviewSide
+from fastfoto_linux.gui.starttimes import StartTimes
 from fastfoto_linux.gui.state import (
     ActionBlockedError,
     Mode,
@@ -50,6 +52,7 @@ from fastfoto_linux.gui.state import (
     is_busy,
     transition,
 )
+from fastfoto_linux.gui.waker import WakeReport
 from fastfoto_linux.gui.worker import WorkerBusyError
 from fastfoto_linux.output import WrittenFiles
 from fastfoto_linux.session import DocumentSessionResult, SessionResult, Stage
@@ -95,7 +98,9 @@ class Controller:
         self._disk_errors: dict[str, str] = {}
         self._disk_pending: DiskKey | None = None  # the folder check we are waiting for
         self._scan_when_checked = False  # ... and it is the one that starts a scan
-        self._checking_scanner = False  # the scan is in its check of the scanner
+        self._before_scan: Stage | None = None  # the scan waits for (or checks) the scanner
+        self._waking = False
+        self.start_times = StartTimes()
         setup = documents or DocumentSetup()
         self._mode = setup.mode
         self._save_mode = setup.save_mode
@@ -174,9 +179,21 @@ class Controller:
 
     @property
     def progress_text(self) -> str:
+        if self._waiting_for_scanner:
+            return WAITING_SCANNER_TEXT
+        checking = self._before_scan is Stage.CHECKING
         return self._side.progress_text(
-            self._state, self._pages, len(self._photos), checking=self._checking_scanner
+            self._state, self._pages, len(self._photos), checking=checking
         )
+
+    @property
+    def _waiting_for_scanner(self) -> bool:
+        return self._state is State.SCANNING and self._before_scan is Stage.WAITING
+
+    @property
+    def waking(self) -> bool:
+        """True while the scanner wakes up: Scan may be pressed, and starts once it is awake."""
+        return self._waiting_for_scanner or (self._waking and self._state in _SCANNABLE)
 
     @property
     def photos(self) -> tuple[PhotoItem, ...]:
@@ -393,6 +410,11 @@ class Controller:
         self._state = transition(self._state, State.CHECKING)
         self.notify()
 
+    def window_returned(self) -> None:
+        """The user is back at the app: a scanner that was found may have gone to sleep since."""
+        if self._scanner_ready:
+            self._worker.wake()
+
     def start_scan(self) -> None:
         if not self.can_scan:
             raise ActionBlockedError(f"cannot start a scan now: {self._why_not_scan()}")
@@ -429,7 +451,7 @@ class Controller:
         self._scan_folder = None if destination is None else str(Path(destination).parent)
         self._pages = 0
         self._docs.reset_progress()
-        self._checking_scanner = False
+        self._before_scan = None
         self._photos = ()
         self._documents = ()
         self._banner = None
@@ -504,6 +526,12 @@ class Controller:
         self._state = transition(self._state, State.READY if error is None else State.NO_SCANNER)
         self.notify()
 
+    def on_wake(self, report: WakeReport) -> None:
+        """The scanner takes a while to wake, or the wake has ended (however it did)."""
+        self._waking = report.waking
+        self.start_times = self.start_times.with_wake(report.seconds)
+        self.notify()
+
     def on_disk(self, key: DiskKey, errors: dict[str, str]) -> None:
         """What the disk said about the folder and album ``key`` stands for."""
         if key != self._disk_pending:
@@ -518,15 +546,15 @@ class Controller:
 
     def on_stage(self, stage: Stage) -> None:
         if stage is Stage.PROCESSING and self._state is State.SCANNING:
-            self._checking_scanner = False
+            self._before_scan = None
             self._docs.reset_progress()
             self._state = transition(self._state, State.PROCESSING)
             self.notify()
-        elif stage is Stage.CHECKING and self._state is State.SCANNING:
-            self._checking_scanner = True
+        elif stage in (Stage.CHECKING, Stage.WAITING) and self._state is State.SCANNING:
+            self._before_scan = stage
             self.notify()
-        elif stage is Stage.SCANNING and self._checking_scanner:
-            self._checking_scanner = False
+        elif stage is Stage.SCANNING and self._before_scan is not None:
+            self._before_scan = None
             self.notify()
 
     def on_build_page(self, progress: tuple[int, int]) -> None:
@@ -547,7 +575,7 @@ class Controller:
         if self._state not in _REPORTING:
             return self._drop("page")
         self._pages = number
-        self._checking_scanner = False
+        self._before_scan = None
         self.notify()
 
     def on_photo(self, files: WrittenFiles) -> None:
@@ -559,10 +587,11 @@ class Controller:
     def on_finished(self, result: SessionResult | DocumentSessionResult) -> None:
         if self._state not in _REPORTING:
             return self._drop("result")
+        self.start_times = self.start_times.with_scan(result.timing)
         if self.review.finished(result):
             return
         final = final_state(result)
-        self._checking_scanner = False
+        self._before_scan = None
         self._state = transition(self._state, final)
         self._result = result
         if isinstance(result, DocumentSessionResult):
@@ -578,7 +607,7 @@ class Controller:
         if self.review.error(error):
             return
         lost = scanner_lost(error)
-        self._checking_scanner = False
+        self._before_scan = None
         if self._state is State.CHECKING or (lost and self._state is State.SCANNING):
             self._set_scanner(error)
             self._state = transition(self._state, State.NO_SCANNER)

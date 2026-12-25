@@ -458,6 +458,8 @@ Kirigami.Page {
                         anchors.fill: parent
                         visible: !page.reviewing
                         text: {
+                            // Pressed while the scanner wakes up, the scan starts by itself after.
+                            if (bridge.waking) return qsTr("Waking scanner…");
                             switch (bridge.state) {
                             case "scanning":
                                 return qsTr("Scanning…");
@@ -479,7 +481,10 @@ Kirigami.Page {
                         // Off for a moment while the picture of a saved page is made.
                         onEnabledChanged: if (enabled) Qt.callLater(page.placeFocus)
                         Accessible.name: text
-                        Accessible.description: bridge.whyNotScan
+                        Accessible.description: wakingHint || bridge.whyNotScan
+                        readonly property string wakingHint: bridge.waking && enabled ? qsTr("Press now to scan as soon as the scanner is awake") : ""
+                        QQC2.ToolTip.text: wakingHint
+                        QQC2.ToolTip.visible: hovered && wakingHint !== ""
                         onClicked: bridge.startScan()
                         Keys.onPressed: event => {
                             if ((event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter) || event.isAutoRepeat) return;
