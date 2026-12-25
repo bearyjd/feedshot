@@ -15,6 +15,7 @@ from fastfoto_linux.scanner import ScannerNotFoundError, ScannerStuckError, Scan
 from fastfoto_linux.scanner.power import PowerChanges
 from fastfoto_linux.session import DocumentSessionResult, SessionResult, Stage
 from tests.cli.fakes import DEVICE
+from tests.gui.doc_helpers import DocRecordingSink
 from tests.gui.helpers import RecordingSink, ScriptedSession
 from tests.gui.power_helpers import SCANNER, snapshot
 from tests.gui.test_waker import Hello
@@ -32,7 +33,7 @@ class Desk:
     """A worker whose every way to the scanner notes whether the wake was still using it."""
 
     def __init__(self, out: Path, hello: Hello) -> None:
-        self.out, self.hello, self.sink = out, hello, RecordingSink()
+        self.out, self.hello, self.sink = out, hello, DocRecordingSink()
         self.overlaps: list[bool] = []
         self.scripted = ScriptedSession(out, photos=1)
         self.worker = Worker(

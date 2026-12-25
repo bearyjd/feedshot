@@ -48,6 +48,11 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
   box, per-page Straighten and Undo (#80).
 
 **Desktop app**
+- The scanner is woken early: when the app opens and when you come back to it after a break. The
+  button says **Waking scanner…** meanwhile, and one press then starts the scan as soon as the
+  scanner is ready. Not measured on a real scanner yet.
+- **Scanner settings** shows how long the last start took: waking, checking, connecting and the first
+  page. `ffscan scan -v` and `ffscan doc scan -v` log the last three.
 - Translation groundwork: Python messages marked for translation, `.ts` extraction
   (`tools/i18n.sh`), an informational CI check, an interface-language setting in Scanner settings
   and a **partial** German pilot (a few dozen messages, not reviewed by a native speaker).
@@ -99,6 +104,7 @@ calibrated on real scans, and no entry here is an image-quality or OCR-quality c
 - A document scan in which no page needs checking saves itself (a setting, on by default).
 - A page that may be blank is asked about by itself, with Remove and Keep beside Save.
 - The settings are one line with **Change…**; Enter does the next step from every field and strip.
+- The page says "Waiting for the scanner to wake…" when the check before a scan takes long.
 - Saved pages stay on the screen; **Edit pages** (was "Review again") goes straight back to them.
 
 ### Fixed

@@ -8,7 +8,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, auto
 from pathlib import Path
 from typing import IO, cast
@@ -47,7 +47,11 @@ ProgressCallback = Callable[[int], None]
 
 @dataclass(frozen=True)
 class ScanResult:
-    """Pages written by a successful scan, in page order."""
+    """Pages written by a successful scan, in page order.
+
+    ``connect_s`` is how long scanimage took to start and open the scanner, ``first_page_s`` how
+    long the first page took from there until its file was finished; None if not seen.
+    """
 
     pages: tuple[Path, ...]
     connect_s: float | None = None
@@ -106,6 +110,7 @@ def run_scan(  # noqa: PLR0913
     # A network alias may still address the physical scanner whose USB session is unfinished.
     recovery.require_ready()
     _prepare_output_dir(job)
+    started = time.monotonic()
     proc = _start(popen, build_argv(job, scanimage), env)
     note = _unclean_noter(job)
     try:
@@ -118,6 +123,7 @@ def run_scan(  # noqa: PLR0913
         raise
     if _may_have_cut_a_command(outcome, proc.returncode, monitor.io_error):
         note()
+    connect_s, first_page_s = _start_times(started, monitor)
     pages = _find_pages(job)
     if outcome is _Outcome.CANCELLED:
         raise ScanCancelledError(_with_output("scan cancelled", monitor.tail_text), pages=pages)
@@ -126,7 +132,22 @@ def run_scan(  # noqa: PLR0913
         raise ScanError(message, pages=pages)
     if outcome is _Outcome.FAILED:
         raise ScanError(f"scanimage failed: {monitor.failure}", pages=pages)
-    return _interpret(pages, proc.returncode, monitor.tail_text)
+    result = _interpret(pages, proc.returncode, monitor.tail_text)
+    return replace(result, connect_s=connect_s, first_page_s=first_page_s)
+
+
+def _start_times(started: float, monitor: StderrMonitor) -> tuple[float | None, float | None]:
+    """How long connecting and the first page took, and a log line that says so."""
+    connected, first_page = monitor.connected_at, monitor.first_page_at
+    if connected is None or first_page is None:
+        return None, None
+    connect_s, first_page_s = connected - started, first_page - connected
+    logger.info(
+        "start timing: scanimage connected in %.1f s, the first page took %.1f s more",
+        connect_s,
+        first_page_s,
+    )
+    return connect_s, first_page_s
 
 
 def _may_have_cut_a_command(outcome: _Outcome, returncode: int, io_error: bool) -> bool:

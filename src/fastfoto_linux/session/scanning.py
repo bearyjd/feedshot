@@ -10,6 +10,7 @@ exactly what that session uses.
 import logging
 import os
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
@@ -27,7 +28,7 @@ from fastfoto_linux.scanner import (
 )
 from fastfoto_linux.scanner.precheck import precheck_applies
 from fastfoto_linux.session.raw import is_complete_png, list_pages
-from fastfoto_linux.session.result import Stage
+from fastfoto_linux.session.result import Stage, StartTiming
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +77,7 @@ class Scanned:
     pages: tuple[Path, ...] = ()
     error: ScanError | None = None
     cancelled: bool = False
+    timing: StartTiming | None = None
 
 
 @dataclass(frozen=True)
@@ -109,7 +111,7 @@ def scan_pages(spec: ScanSpec, raw: Path, hooks: SessionHooks, check: PrecheckFn
     job = build_job(spec, raw)
     env = spec.target.env(os.environ)
     try:
-        _check_scanner(spec.target.device, hooks, check)
+        check_s = _check_scanner(spec.target.device, hooks, check)
         hooks.stage(Stage.SCANNING)
         result = hooks.scan(job, env=env, on_progress=hooks.on_page, cancel=hooks.cancel)
     except ScanCancelledError as error:
@@ -118,21 +120,26 @@ def scan_pages(spec: ScanSpec, raw: Path, hooks: SessionHooks, check: PrecheckFn
         if not error.pages:
             raise
         return Scanned(error.pages, error=error)
-    return Scanned(result.pages)
+    timing = StartTiming(check_s, result.connect_s, result.first_page_s)
+    return Scanned(result.pages, timing=timing)
 
 
-def _check_scanner(device: str, hooks: SessionHooks, real_check: PrecheckFn) -> None:
+def _check_scanner(device: str, hooks: SessionHooks, real_check: PrecheckFn) -> float | None:
     """Make sure a USB scanner answers before scanimage starts, freeing it if a failed send
     jammed it. Without a ``precheck`` of the caller's the real check runs, for a USB scanner
     only and not when ``FF680W_NO_PRECHECK=1``; the CHECKING stage is announced only then, and
-    WAITING if the real check runs long."""
+    WAITING if the real check runs long. Returns the seconds it took, None if there was none."""
     check = hooks.precheck
     if check is None:
         if not precheck_applies(device, os.environ):
-            return
+            return None
         check = partial(real_check, on_slow=lambda: hooks.stage(Stage.WAITING))
     hooks.stage(Stage.CHECKING)
+    began = time.monotonic()
     check(device, cancel=hooks.cancel)
+    seconds = time.monotonic() - began
+    logger.info("start timing: the scanner check took %.1f s", seconds)
+    return seconds
 
 
 def finished_pages(kept: Path, reported: tuple[Path, ...]) -> tuple[Path, ...]:

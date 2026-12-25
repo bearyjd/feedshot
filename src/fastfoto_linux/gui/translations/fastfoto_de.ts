@@ -1329,6 +1329,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Waking scanner…</source>
+        <translation>Scanner wird geweckt …</translation>
+    </message>
+    <message>
         <source>Scanning…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1346,6 +1350,10 @@
     </message>
     <message>
         <source>Scan next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press now to scan as soon as the scanner is awake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1449,10 +1457,49 @@
     </message>
 </context>
 <context>
+    <name>StartTimes</name>
+    <message>
+        <source>Not measured</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How long the last start took</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing has been measured since Feedshot was opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waking the scanner:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checking that it answers:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connecting for the scan:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>First page:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>messages</name>
     <message>
         <source>Checking the scanner…</source>
         <translation>Scanner wird geprüft …</translation>
+    </message>
+    <message>
+        <source>Waiting for the scanner to wake…</source>
+        <translation>Warten, bis der Scanner wach ist …</translation>
     </message>
     <message>
         <source>The scanner has not been checked yet.</source>

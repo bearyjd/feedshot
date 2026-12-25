@@ -86,18 +86,20 @@ class _Conversation:
         cancel: threading.Event | None,
         clock: Callable[[], float],
         on_slow: Callable[[], None] | None,
+        slow_after_s: float,
     ) -> None:
         self._transport = transport
         self._cancel = cancel
         self._clock = clock
         self._on_slow = on_slow
+        self._slow_after_s = slow_after_s
         self._started = clock()
 
     def check_cancel(self) -> None:
         """Raise if the caller cancelled; the check also tells the caller once it runs long."""
         if self._cancel is not None and self._cancel.is_set():
             raise ScanCancelledError("scan cancelled while checking the scanner")
-        if self._on_slow is not None and self._clock() - self._started >= SLOW_NOTICE_S:
+        if self._on_slow is not None and self._clock() - self._started >= self._slow_after_s:
             notify, self._on_slow = self._on_slow, None
             notify()
 
@@ -195,13 +197,14 @@ class _Conversation:
         self.finish()
 
 
-def ensure_ready(
+def ensure_ready(  # noqa: PLR0913 - keyword-only knobs
     transport: UsbTransport,
     *,
     cancel: threading.Event | None = None,
     clock: Callable[[], float] = time.monotonic,
     allow_filler: bool = False,
     on_slow: Callable[[], None] | None = None,
+    slow_after_s: float = SLOW_NOTICE_S,
 ) -> CheckResult:
     """Make sure the scanner answers a hello; raises ScannerStuckError if it cannot be freed.
 
@@ -210,10 +213,10 @@ def ensure_ready(
     session of our own failed send (it may as well be busy with another device, and filler would
     corrupt that); then it is sent filler in small chunks until it answers (at most
     ``MAX_FILLER_BYTES``), told to end the session, and greeted again to prove it is back.
-    ``on_slow`` is called once if the check runs past ``SLOW_NOTICE_S``. Raises
+    ``on_slow`` is called once if the check runs past ``slow_after_s``. Raises
     ScanCancelledError when ``cancel`` is set, ScannerDisconnectedError when the scanner is gone.
     """
-    talk = _Conversation(transport, cancel, clock, on_slow)
+    talk = _Conversation(transport, cancel, clock, on_slow, slow_after_s)
     talk.drain()
     reply = talk.hello()
     if reply is not None and reply.startswith(ACK):

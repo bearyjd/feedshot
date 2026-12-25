@@ -41,6 +41,7 @@ from fastfoto_linux.gui.qt.review_view import ReviewView
 from fastfoto_linux.gui.qt.translation import active_code, translate_message
 from fastfoto_linux.gui.report import photos_heading
 from fastfoto_linux.gui.state import ActionBlockedError, Mode
+from fastfoto_linux.gui.waker import WakeReport
 from fastfoto_linux.gui.worker import DiscoverFn, ProcessFn, SessionFn, Worker
 from fastfoto_linux.scanner import SUPPORTED_DPI
 from fastfoto_linux.scanner.run import TERMINATE_GRACE_S
@@ -125,6 +126,7 @@ class Bridge(QObject):
         documents: DocumentTools | None = None,
         power: PowerTools | None = None,
         photo_edits: PhotoEditTools | None = None,
+        wake: Callable[..., bool] | None = None,
     ) -> None:
         super().__init__()
         self._remember = remember
@@ -141,6 +143,7 @@ class Bridge(QObject):
             power=power,
             photo_edits=photo_edits,
             photo_cache_dir=photo_cache_dir,
+            wake=wake,
         )
         start = form if form is not None else (load_form() if remember else ScanForm())
         self.controller = Controller(
@@ -189,6 +192,9 @@ class Bridge(QObject):
 
     def on_scanner(self, error: Exception | None) -> None:
         self._send("on_scanner", error)
+
+    def on_wake(self, report: WakeReport) -> None:
+        self._send("on_wake", report)
 
     def on_stage(self, stage: object) -> None:
         self._send("on_stage", stage)
@@ -293,6 +299,16 @@ class Bridge(QObject):
     @Property(bool, notify=changed)
     def scannerOk(self) -> bool:
         return self.controller.scanner_ready
+
+    @Property(bool, notify=changed)
+    def waking(self) -> bool:
+        """True while the scanner takes noticeable time to wake up."""
+        return self.controller.waking
+
+    @Property("QVariantMap", notify=changed)
+    def startTimes(self) -> dict[str, str]:
+        """Seconds the last start took per step, as text; empty for one that was not measured."""
+        return self.controller.start_times.texts
 
     @Property(str, notify=changed)
     def progressText(self) -> str:
@@ -504,6 +520,11 @@ class Bridge(QObject):
 
     @Slot()
     @_guarded(None)
+    def windowReturned(self) -> None:
+        self.controller.window_returned()
+
+    @Slot()
+    @_guarded(None)
     def startScan(self) -> None:
         needs_models = self.controller.mode is Mode.DOCUMENTS and self.controller.searchable_checked
         if needs_models and not self._languages.ready:
@@ -540,7 +561,8 @@ class Bridge(QObject):
 
     @property
     def job_alive(self) -> bool:
-        """True while the job's thread is still running (it may have been cancelled already)."""
+        """True while the thread of the job, or of a wake, is still running (it may have been told
+        to stop already)."""
         return self._worker.alive
 
     def abort(self) -> None:
@@ -572,6 +594,7 @@ class Bridge(QObject):
         self._photo_edit.stop()
         self._worker.cleanup_photo_edit_cache()
         self._close_events()
+        self._worker.stop_wake()
         self._worker.cancel()
         deadline = time.monotonic() + SHUTDOWN_WAIT
         while self._worker.alive and time.monotonic() < deadline:
