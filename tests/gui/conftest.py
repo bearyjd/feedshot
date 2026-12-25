@@ -23,6 +23,7 @@ def no_hardware(monkeypatch: pytest.MonkeyPatch) -> None:
     block_hardware(monkeypatch)
     for name in WORKER_TRANSPORT:
         monkeypatch.setattr(f"fastfoto_linux.gui.worker.{name}", refuse)
+    monkeypatch.setattr("fastfoto_linux.gui.waker.wake_scanner", refuse)
     monkeypatch.setattr("fastfoto_linux.gui.worker.require_languages", lambda _langs: None)
     # OCR models are another machine dependency. GUI tests provide an installed inventory;
     # language-picker tests replace it with their own missing/downloadable models.

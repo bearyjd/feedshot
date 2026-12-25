@@ -106,6 +106,7 @@ class Worker:
         power: PowerTools | None = None,
         photo_edits: PhotoEditTools | None = None,
         photo_cache_dir: Path | None = None,
+        wake: Callable[..., bool] | None = None,
     ) -> None:
         """The three collaborators default to the real ones, looked up when the worker is made."""
         self._sink = sink
@@ -251,6 +252,9 @@ class Worker:
         except Exception as error:
             result = PowerResult(error=error)
         return functools.partial(self._sink.on_power, result)
+
+    def wake(self) -> None: ...
+    def stop_wake(self) -> None: ...
 
     def cancel(self) -> None:
         """Ask the running job to stop; harmless when nothing runs."""

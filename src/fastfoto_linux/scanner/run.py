@@ -50,6 +50,8 @@ class ScanResult:
     """Pages written by a successful scan, in page order."""
 
     pages: tuple[Path, ...]
+    connect_s: float | None = None
+    first_page_s: float | None = None
 
 
 class _Outcome(Enum):

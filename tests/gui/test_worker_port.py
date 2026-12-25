@@ -11,6 +11,7 @@ USED_METHODS = (
     "scan_documents",
     "process_kept",
     "cancel",
+    "wake",
     "photo_edit_job",
     "analyse_folder",
     "write_draft",

@@ -8,6 +8,7 @@ from typing import Any
 from PIL import Image
 
 from fastfoto_linux.gui.form import ScanForm
+from fastfoto_linux.gui.waker import WakeReport
 from fastfoto_linux.output import WrittenFiles
 from fastfoto_linux.pipeline.process import ProcessResult
 from fastfoto_linux.session import RawReason, SessionResult, Stage
@@ -69,6 +70,9 @@ class FakeWorker:
     def cancel(self) -> None:
         self.calls.append(("cancel", None))
 
+    def wake(self) -> None:
+        self.calls.append(("wake", None))
+
     @property
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]
@@ -92,6 +96,9 @@ class RecordingSink:
 
     def on_stage(self, stage: Stage) -> None:
         self._add("stage", stage)
+
+    def on_wake(self, report: WakeReport) -> None:
+        self._add("wake", report)
 
     def on_page(self, number: int) -> None:
         self._add("page", number)

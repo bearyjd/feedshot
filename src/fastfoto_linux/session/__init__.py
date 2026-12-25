@@ -14,6 +14,7 @@ from fastfoto_linux.session.result import (
     RawReason,
     SessionResult,
     Stage,
+    StartTiming,
 )
 from fastfoto_linux.session.run import run_session
 
@@ -28,6 +29,7 @@ __all__ = [
     "ScanRequest",
     "SessionResult",
     "Stage",
+    "StartTiming",
     "run_document_session",
     "run_session",
 ]

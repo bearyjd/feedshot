@@ -137,10 +137,11 @@ def test_a_slow_scanner_check_and_a_sheet_saved_whole_show_in_the_same_run(
     window, warnings = open_window(bridge)
     ready(bridge)
     bridge.startScan()
-    wait_until(lambda: bridge.progressText == "Checking the scanner…", "the check to be shown")
-    settle()  # the WAITING stage that follows changes neither the state nor the text
+    waiting = "Waiting for the scanner to wake…"
+    wait_until(lambda: bridge.progressText == waiting, "the wait to be shown")
+    settle()
     assert bridge.state == "scanning"
-    assert bridge.progressText == "Checking the scanner…"
+    assert bridge.progressText == waiting
     assert bridge.bannerText == ""
     release.set()
     wait_until(lambda: bridge.state == "done", "the scan to finish")

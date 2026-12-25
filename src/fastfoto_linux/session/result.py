@@ -33,6 +33,15 @@ class RawReason(StrEnum):
 
 
 @dataclass(frozen=True)
+class StartTiming:
+    """Not filled in yet."""
+
+    check_s: float | None = None
+    connect_s: float | None = None
+    first_page_s: float | None = None
+
+
+@dataclass(frozen=True)
 class SessionResult:
     """How a session ended.
 
@@ -60,6 +69,7 @@ class SessionResult:
     error: Exception | None = None
     cancelled: bool = False
     kept_pages: tuple[Path, ...] = ()
+    timing: StartTiming | None = None
 
     @property
     def ok(self) -> bool:
@@ -96,6 +106,7 @@ class DocumentSessionResult:
     error: Exception | None = None
     cancelled: bool = False
     kept_pages: tuple[Path, ...] = ()
+    timing: StartTiming | None = None
     draft: DocumentDraft | None = None  # a review: the analysed pages, no PDF yet
 
     @property
