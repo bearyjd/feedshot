@@ -37,7 +37,12 @@ from fastfoto_linux.gui.photoeditjobs import (
 from fastfoto_linux.gui.power import PowerResult, PowerTools
 from fastfoto_linux.gui.power_recovery import PowerRecovery
 from fastfoto_linux.gui.reviewjobs import DeskewAnswer, PreviewResult, ReviewJobs
-from fastfoto_linux.gui.waker import Waker, WakeReport, WakeWaitCancelledError
+from fastfoto_linux.gui.waker import (
+    Waker,
+    WakeReport,
+    WakeUnansweredError,
+    WakeWaitCancelledError,
+)
 from fastfoto_linux.output import WrittenFiles
 from fastfoto_linux.pipeline.process import ProcessResult, process_pages
 from fastfoto_linux.scanner import ScanTarget, default_shim_candidates, resolve_target
@@ -184,7 +189,7 @@ class Worker:
             raise FormInvalidError(errors)
         self._start(
             lambda cancel: self._with_scanner(
-                lambda: self._scan(form, cancel), cancel, SessionResult(cancelled=True)
+                lambda: self._scan(form, cancel), cancel, SessionResult()
             )
         )
 
@@ -211,7 +216,7 @@ class Worker:
             lambda cancel: self._with_scanner(
                 lambda: self._scan_documents(form, folder, ocr_available, cancel, review=review),
                 cancel,
-                DocumentSessionResult(cancelled=True),
+                DocumentSessionResult(),
             )
         )
 
@@ -269,18 +274,20 @@ class Worker:
         self,
         scan: Callable[[], Callable[[], None]],
         cancel: threading.Event,
-        cancelled: SessionResult | DocumentSessionResult,
+        nothing: SessionResult | DocumentSessionResult,
     ) -> Callable[[], None]:
         """Run ``scan`` once a wake that is under way has ended; no other starts until it is done.
 
-        The page hears the WAITING stage if that takes noticeable time, and ``cancelled`` if the
-        user gives up waiting.
+        The page hears the WAITING stage if that takes noticeable time. When the user gives up
+        waiting, or the scanner did not answer, it hears ``nothing`` (an empty result) saying so.
         """
         try:
             with self._waker.hold(cancel, lambda: self._sink.on_stage(Stage.WAITING)):
                 return scan()
         except WakeWaitCancelledError:
-            return functools.partial(self._sink.on_finished, cancelled)
+            return functools.partial(self._sink.on_finished, replace(nothing, cancelled=True))
+        except WakeUnansweredError as error:
+            return functools.partial(self._sink.on_finished, replace(nothing, error=error))
 
     def _watching(self, device: str) -> Callable[[Stage], None]:
         """The sink's ``on_stage``, noting that ``device`` was in use until its pages were in."""
@@ -297,6 +304,7 @@ class Worker:
     ) -> Callable[[], None]:
         try:
             with self._waker.hold(cancel):
+                self._waker.require_answer(cancel)
                 snapshot = action()
                 self._waker.contacted(snapshot.scanner.sane_usb_device_name())
             result = PowerResult(snapshot=snapshot)

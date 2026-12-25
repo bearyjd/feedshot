@@ -15,8 +15,14 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from fastfoto_linux.scanner import ScanCancelledError, ScanTarget
-from fastfoto_linux.scanner.precheck import SKIP_ENV_VAR, precheck_applies, wake_scanner
+from fastfoto_linux.scanner import ScanCancelledError, ScannerStuckError, ScanTarget
+from fastfoto_linux.scanner.errors import NO_ANSWER_MESSAGE
+from fastfoto_linux.scanner.precheck import (
+    FORCE_ENV_VAR,
+    SKIP_ENV_VAR,
+    precheck_applies,
+    wake_scanner,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +32,13 @@ CANCEL_POLL_S = 0.1  # how long a cancel waits to be noticed by a job that waits
 
 class WakeWaitCancelledError(ScanCancelledError):
     """The job was cancelled before it had the scanner: it was still waking up."""
+
+
+class WakeUnansweredError(ScannerStuckError):
+    """The wake the job waited for ended without an answer: the job need not ask again."""
+
+    def __init__(self) -> None:
+        super().__init__(NO_ANSWER_MESSAGE)
 
 
 @dataclass(frozen=True)
@@ -41,7 +54,8 @@ class Waker:
     """One wake at a time, and the lock between it and the jobs that use the scanner.
 
     ``report`` is called on the wake's thread. ``safe`` says whether anything may be sent now.
-    A wake that fails is only logged: the check before a scan says what is wrong.
+    A wake that fails is only logged: the check before a scan says what is wrong, or ``hold``
+    does to a job that has waited for that wake.
     """
 
     def __init__(
@@ -64,7 +78,9 @@ class Waker:
         self._changed = threading.Condition()
         self._waking = False
         self._slow = False
+        self._silent = False  # the running or latest wake got no answer
         self._held = False
+        self._unanswered: str | None = None  # the device that stayed silent when last spoken to
         self._last: tuple[str, float] | None = None  # the device last spoken to, and when
 
     @property
@@ -83,7 +99,8 @@ class Waker:
                 return
             thread = threading.Thread(target=self._run, name="fastfoto-wake", daemon=True)
             thread.start()  # it needs the lock to end, so it cannot be done before the next lines
-            self._thread, self._waking, self._slow = thread, True, False
+            self._thread, self._waking = thread, True
+            self._slow = self._silent = False
 
     def stop(self) -> None:
         """End a running wake soon, and start no other: the app is closing."""
@@ -95,9 +112,19 @@ class Waker:
             thread.join(timeout)
 
     def contacted(self, device: str) -> None:
-        """A job has just spoken to ``device``, so it is awake."""
+        """``device`` has just answered, so it is awake."""
         with self._changed:
             self._last = (device, self._clock())
+            self._unanswered = None
+
+    def require_answer(self, cancel: threading.Event) -> None:
+        """For a job that holds the scanner and does not check it first: after a wake that got no
+        answer, say hello again. The late answer to that wake would otherwise be taken for the
+        answer to the job's first command. Raises what ``wake_scanner`` raises."""
+        with self._changed:
+            device = self._unanswered
+        if device is not None and self._wake(device, cancel=cancel, on_slow=lambda: None):
+            self.contacted(device)
 
     @contextmanager
     def hold(
@@ -107,8 +134,11 @@ class Waker:
 
         ``on_wait()`` is called once if that wake takes noticeable time. A ``cancel`` ends the wait
         with WakeWaitCancelledError and leaves the wake to finish its exchange with the scanner.
+        A wake that ended without an answer raises WakeUnansweredError, so that the same long wait
+        is not gone through twice (not with ``FF680W_FORCE_UNSTICK=1``: the check does more then).
         """
         with self._changed:
+            waited = self._waking
             while self._waking:
                 if cancel.is_set():
                     raise WakeWaitCancelledError("cancelled while the scanner was waking up")
@@ -116,6 +146,8 @@ class Waker:
                     on_wait()
                     on_wait = None
                 self._changed.wait(CANCEL_POLL_S)
+            if waited and self._silent and os.environ.get(FORCE_ENV_VAR) != "1":
+                raise WakeUnansweredError
             self._held = True
         try:
             yield
@@ -148,10 +180,15 @@ class Waker:
         began = self._clock()
         try:
             answered = self._wake(device, cancel=self._stop, on_slow=self._on_slow)
-        finally:
-            self.contacted(device)  # answered or not: it is not asked again at every return
+        except Exception as error:
+            with self._changed:  # it is not asked again at every return to the window
+                self._last = (device, self._clock())
+                self._silent = isinstance(error, ScannerStuckError)
+                self._unanswered = device if self._silent else None
+            raise
         if not answered:
             return None
+        self.contacted(device)
         seconds = self._clock() - began
         logger.info("start timing: the scanner woke in %.1f s", seconds)
         return seconds

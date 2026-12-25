@@ -128,7 +128,31 @@ def test_a_scanner_in_use_is_reported_to_the_caller() -> None:
         precheck.wake_scanner(DEVICE, env={}, opener=failing_opener(ScannerInUseError()))
 
 
-def test_a_stop_ends_a_wake_soon() -> None:
+def test_a_stop_before_the_hello_was_taken_leaves_at_once() -> None:
+    cancel = threading.Event()
+    scanner = FakeScanner(FakeClock(), refuse_out_until_s=SLEEPY_S)
+    scanner.on_write = lambda fake: cancel.set() if fake.write_attempts > 1 else None
+
+    with pytest.raises(ScanCancelledError):
+        wake(scanner, cancel=cancel)
+
+    assert scanner.stream == b""
+    assert scanner.clock.now < 1.0
+
+
+def test_a_stop_after_the_hello_still_says_goodbye_when_the_scanner_answers_soon() -> None:
+    cancel = threading.Event()
+    scanner = FakeScanner(FakeClock(), reply_after_s=1.0)
+    scanner.on_read = cancel_after_reads(3, cancel)
+
+    with pytest.raises(ScanCancelledError):
+        wake(scanner, cancel=cancel)
+
+    assert scanner.stream == HELLO + FIN  # no session is left open
+    assert scanner.unread == 0
+
+
+def test_a_stop_does_not_wait_long_for_a_scanner_that_stays_silent() -> None:
     cancel = threading.Event()
     scanner = FakeScanner(FakeClock(), swallow=None)
     scanner.on_read = cancel_after_reads(2, cancel)
@@ -136,4 +160,5 @@ def test_a_stop_ends_a_wake_soon() -> None:
     with pytest.raises(ScanCancelledError):
         wake(scanner, cancel=cancel)
 
-    assert scanner.clock.now < 1.0
+    assert scanner.stream == HELLO
+    assert scanner.clock.now < 2.0

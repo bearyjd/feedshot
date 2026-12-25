@@ -21,7 +21,7 @@ from fastfoto_linux.scanner.libusb import (
     LibusbUnavailableError,
     open_scanner,
 )
-from fastfoto_linux.scanner.unstick import ensure_ready
+from fastfoto_linux.scanner.unstick import ensure_ready, wake_up
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ def wake_scanner(  # noqa: PLR0913 - keyword-only knobs, most of them test seams
     open_ = open_scanner if opener is None else opener
     try:
         with open_(*address) as transport:
-            ensure_ready(
+            wake_up(
                 transport, cancel=cancel, clock=clock, on_slow=on_slow, slow_after_s=WAKE_NOTICE_S
             )
     except CheckUnavailableError as exc:

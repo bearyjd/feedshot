@@ -71,16 +71,16 @@ The desktop app wakes a USB scanner when it opens (and after **Check again**), a
 come back to it more than a minute after it last spoke to the scanner. It sends only a hello and a
 goodbye, so no paper moves, and it does not keep the scanner awake after that. The button says
 **Waking scanner…** if this takes more than about half a second; pressing it then starts the scan
-once the scanner is awake. A wake that fails shows no message: the check at **Scan** says what is
-wrong. Opening the app wakes the scanner even if you only want to look at old scans.
+once the scanner is awake. A wake that fails shows no message until you press **Scan**.
+Opening the app wakes the scanner even if you only want to look at old scans.
 
 To see which step is slow:
 
 - **Desktop app:** open **Scanner settings** after a scan and look at **How long the last start
   took**. It has the seconds for waking the scanner, checking that it answers, connecting for the
   scan (`scanimage` starting and opening the scanner) and the first page (from there until its file
-  is finished, one side of a sheet). It is kept until the app is closed. A
-  scan that failed or was cancelled while scanning is not counted.
+  is finished, one side of a sheet). It is kept until the app is closed. A scan
+  that failed or was cancelled while scanning is not counted.
 - **Command line:** `ffscan scan -v` and `ffscan doc scan -v` print lines that begin with
   `start timing:`. They have no early wake, so a sleeping scanner shows up in the scanner check.
 

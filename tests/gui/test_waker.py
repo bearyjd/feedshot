@@ -237,6 +237,36 @@ def test_a_cancel_ends_the_wait_and_lets_the_wake_finish() -> None:
     assert not setup.hello.stopped
 
 
+def test_an_earlier_silence_is_not_held_against_a_later_job() -> None:
+    """The click that brings the window back is often the one on Scan: the wake it starts asks
+    nothing within the minute, and the scan must then ask for itself."""
+    setup = Setup(Hello(error=ScannerStuckError()))
+    setup.wake()
+    looking, go_on = threading.Event(), threading.Event()
+
+    def slow_discover() -> ScanTarget:
+        looking.set()
+        assert go_on.wait(WAIT)
+        return ScanTarget(device=DEVICE)
+
+    setup.waker._discover = slow_discover
+    ran: list[int] = []
+    setup.waker.wake()
+    assert looking.wait(WAIT)
+
+    def job() -> None:
+        with setup.waker.hold(threading.Event()):
+            ran.append(1)
+
+    thread = in_thread(job)
+    time.sleep(0.05)  # let the job begin to wait for the wake
+    go_on.set()
+    thread.join(WAIT)
+
+    assert ran == [1]
+    assert len(setup.hello.devices) == 1
+
+
 def test_stop_ends_a_running_wake_and_allows_no_other() -> None:
     setup = Setup(Hello(hold=True))
     setup.waker.wake()

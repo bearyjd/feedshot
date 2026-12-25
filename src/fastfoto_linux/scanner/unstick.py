@@ -40,6 +40,7 @@ MAX_DRAIN_READS = 32
 FILLER_REPLY_WAIT_MS = 300
 OUT_BUDGET_S = 15.0  # how long a scanner may refuse an OUT (it is waking up) before it is "stuck"
 RETRY_NAP_S = 0.001  # an OUT refused at once is offered again after this long
+GOODBYE_WAIT_S = 1.0  # how long a stopped wake still waits for the answer it can say goodbye to
 SLOW_NOTICE_S = 2.0  # a check that takes longer than this tells the caller it is waiting
 
 _sleep = time.sleep
@@ -86,7 +87,7 @@ class _Conversation:
         cancel: threading.Event | None,
         clock: Callable[[], float],
         on_slow: Callable[[], None] | None,
-        slow_after_s: float,
+        slow_after_s: float = SLOW_NOTICE_S,
     ) -> None:
         self._transport = transport
         self._cancel = cancel
@@ -189,6 +190,10 @@ class _Conversation:
         logger.debug("the scanner did not answer %d filler bytes", sent)
         raise ScannerStuckError
 
+    def ignore_cancel(self) -> None:
+        """From here on finish what was begun: the caller has been cancelled already."""
+        self._cancel = None
+
     def verify(self) -> None:
         """Hello must now be answered with an ACK, or the scanner is not free after all."""
         reply = self.hello()
@@ -197,14 +202,13 @@ class _Conversation:
         self.finish()
 
 
-def ensure_ready(  # noqa: PLR0913 - keyword-only knobs
+def ensure_ready(
     transport: UsbTransport,
     *,
     cancel: threading.Event | None = None,
     clock: Callable[[], float] = time.monotonic,
     allow_filler: bool = False,
     on_slow: Callable[[], None] | None = None,
-    slow_after_s: float = SLOW_NOTICE_S,
 ) -> CheckResult:
     """Make sure the scanner answers a hello; raises ScannerStuckError if it cannot be freed.
 
@@ -213,10 +217,10 @@ def ensure_ready(  # noqa: PLR0913 - keyword-only knobs
     session of our own failed send (it may as well be busy with another device, and filler would
     corrupt that); then it is sent filler in small chunks until it answers (at most
     ``MAX_FILLER_BYTES``), told to end the session, and greeted again to prove it is back.
-    ``on_slow`` is called once if the check runs past ``slow_after_s``. Raises
+    ``on_slow`` is called once if the check runs past ``SLOW_NOTICE_S``. Raises
     ScanCancelledError when ``cancel`` is set, ScannerDisconnectedError when the scanner is gone.
     """
-    talk = _Conversation(transport, cancel, clock, on_slow, slow_after_s)
+    talk = _Conversation(transport, cancel, clock, on_slow)
     talk.drain()
     reply = talk.hello()
     if reply is not None and reply.startswith(ACK):
@@ -234,3 +238,36 @@ def ensure_ready(  # noqa: PLR0913 - keyword-only knobs
         return CheckResult(Outcome.HEALTHY)
     logger.info("scanner was stuck; freed it (%d filler bytes sent)", filler)
     return CheckResult(Outcome.FREED, filler)
+
+
+def wake_up(
+    transport: UsbTransport,
+    *,
+    cancel: threading.Event | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    on_slow: Callable[[], None] | None = None,
+    slow_after_s: float = SLOW_NOTICE_S,
+) -> None:
+    """Greet a scanner that may be asleep, wait for its answer and end the session.
+
+    Nothing else is ever sent. Raises ScannerStuckError when it stays silent, and
+    ScanCancelledError when ``cancel`` is set: at once if the scanner has not taken the hello yet,
+    else after waiting ``GOODBYE_WAIT_S`` at most for the answer, so that the session is ended
+    where it can be. ``on_slow`` is called once if it takes longer than ``slow_after_s``.
+    """
+    talk = _Conversation(transport, cancel, clock, on_slow, slow_after_s)
+    talk.drain()
+    talk.send(HELLO)
+    try:
+        reply = talk.wait_reply(HELLO_WAIT_S)
+    except ScanCancelledError:
+        talk.ignore_cancel()
+        if talk.wait_reply(GOODBYE_WAIT_S) is not None:
+            talk.finish()
+        raise
+    if reply is None:
+        raise ScannerStuckError(NO_ANSWER_MESSAGE)
+    talk.ignore_cancel()  # it is awake, so the goodbye takes no time
+    if not reply.startswith(ACK):
+        talk.drain()
+    talk.finish()

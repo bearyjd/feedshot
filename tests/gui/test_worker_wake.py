@@ -9,9 +9,16 @@ import pytest
 from fastfoto_linux.gui.docform import DocumentForm
 from fastfoto_linux.gui.doctools import DocumentTools
 from fastfoto_linux.gui.form import ScanForm
-from fastfoto_linux.gui.power import PowerTools
+from fastfoto_linux.gui.power import PowerResult, PowerTools
 from fastfoto_linux.gui.worker import Worker
-from fastfoto_linux.scanner import ScannerNotFoundError, ScannerStuckError, ScanTarget, precheck
+from fastfoto_linux.scanner import (
+    ScannerInUseError,
+    ScannerNotFoundError,
+    ScannerStuckError,
+    ScanTarget,
+    precheck,
+)
+from fastfoto_linux.scanner.errors import NO_ANSWER_MESSAGE
 from fastfoto_linux.scanner.power import PowerChanges
 from fastfoto_linux.session import DocumentSessionResult, SessionResult, Stage
 from tests.cli.fakes import DEVICE
@@ -29,11 +36,17 @@ def check_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(precheck.SKIP_ENV_VAR, raising=False)
 
 
+class DeskSink(DocRecordingSink):
+    def on_power(self, result: PowerResult) -> None:
+        self.events = [event for event in self.events if event[0] != "power"]  # the latest only
+        self._add("power", result)
+
+
 class Desk:
     """A worker whose every way to the scanner notes whether the wake was still using it."""
 
     def __init__(self, out: Path, hello: Hello) -> None:
-        self.out, self.hello, self.sink = out, hello, DocRecordingSink()
+        self.out, self.hello, self.sink = out, hello, DeskSink()
         self.overlaps: list[bool] = []
         self.scripted = ScriptedSession(out, photos=1)
         self.worker = Worker(
@@ -170,3 +183,66 @@ def test_a_scanner_that_needs_a_restart_is_not_woken(out: Path) -> None:
     desk.worker.join(WAIT)
 
     assert desk.hello.devices == []
+
+
+@pytest.mark.parametrize("job", ["scan", "scan_documents"])
+def test_an_early_scan_is_told_at_once_that_the_scanner_did_not_answer(out: Path, job: str) -> None:
+    desk = Desk(out, Hello(hold=True, slow=True, error=ScannerStuckError()))
+    desk.waking()
+    desk.start(job)
+    desk.hello.release.set()
+    desk.worker.join(WAIT)
+
+    result = desk.sink.value("finished")
+    assert isinstance(result.error, ScannerStuckError)
+    assert str(result.error) == NO_ANSWER_MESSAGE
+    assert desk.overlaps == []  # the same long wait is not gone through twice
+
+
+def test_a_forced_unstick_is_still_left_to_the_check_before_the_scan(
+    out: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(precheck.FORCE_ENV_VAR, "1")
+    desk = Desk(out, Hello(hold=True, error=ScannerStuckError()))
+    desk.waking()
+    desk.start("scan")
+    desk.hello.release.set()
+    desk.worker.join(WAIT)
+
+    assert desk.overlaps == [False]
+
+
+@pytest.mark.parametrize("error", [ScannerInUseError(), ScannerNotFoundError("gone")])
+def test_after_a_wake_that_failed_quickly_the_scan_looks_for_itself(
+    out: Path, error: Exception
+) -> None:
+    desk = Desk(out, Hello(hold=True, error=error))
+    desk.waking()
+    desk.start("scan")
+    desk.hello.release.set()
+    desk.worker.join(WAIT)
+
+    assert desk.overlaps == [False]
+
+
+@pytest.mark.parametrize("job", ["read_power", "apply_power"])
+def test_settings_are_only_read_once_a_scanner_that_was_silent_answers(out: Path, job: str) -> None:
+    """A late answer to the wake would be taken for the answer to the first settings command."""
+    desk = Desk(out, Hello(error=ScannerStuckError()))
+    desk.worker.wake()
+    desk.worker.join(WAIT)
+
+    desk.start(job)
+    desk.worker.join(WAIT)
+    assert desk.overlaps == []
+    assert isinstance(desk.sink.value("power").error, ScannerStuckError)
+
+    desk.hello.error = None
+    desk.start(job)
+    desk.worker.join(WAIT)
+    assert desk.overlaps == [False]
+    assert len(desk.hello.devices) == 3
+
+    desk.start(job)
+    desk.worker.join(WAIT)
+    assert len(desk.hello.devices) == 3  # it answers: no more hellos
